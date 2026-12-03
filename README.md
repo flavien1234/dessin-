@@ -5,6 +5,7 @@ Petite appli de dessin et de coloriage pour iPad + Apple Pencil (fonctionne auss
 - ✏️ Crayon sensible à la pression du Pencil, 🖍️ feutre, 🌈 arc-en-ciel, 🧽 gomme
 - 🪣 Pot de peinture pour remplir les zones
 - 🖼️ 7 coloriages : mandala, fleur, maison, poisson, chat, papillon, fusée (+ page blanche)
+- 📷 Tes propres photos transformées en coloriage (avec réglage du niveau de détail)
 - ↩️ Annuler / refaire, 💾 enregistrer dans Photos (via le menu Partager)
 - Le dessin en cours est sauvegardé automatiquement
 - Une fois le Pencil utilisé, la paume posée sur l'écran ne dessine plus

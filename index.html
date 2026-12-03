@@ -124,6 +124,14 @@
   .dlg .panel.big { max-width: 760px; }
   .dlg img { max-width: 100%; max-height: 60vh; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.15);
     -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; touch-action: auto; }
+  #photoBox { position: relative; display: flex; justify-content: center; }
+  #photoPrev { max-width: 100%; max-height: 55vh; border-radius: 12px; background: #fff;
+    box-shadow: 0 0 0 1px var(--soft), 0 2px 12px rgba(0,0,0,.1); }
+  #photoWait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.7); font-size: 18px; border-radius: 12px; }
+  #photoWait.show { display: flex; }
+  #detailWrap { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; font-size: 14px; opacity: .85; }
+  #detail { width: min(320px, 50vw); accent-color: var(--accent); }
   .btns { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
   .btn { border: none; border-radius: 14px; padding: 12px 22px; font-size: 17px; cursor: pointer;
     background: var(--soft); color: var(--ink); min-height: 44px; }
@@ -166,7 +174,7 @@
   <div class="panel">
     <button class="close" id="closeModal">✕</button>
     <h2>Que veux-tu faire ?</h2>
-    <p>Choisis un coloriage, ou une page blanche pour dessiner librement.</p>
+    <p>Choisis un coloriage, une de tes photos 📷, ou une page blanche pour dessiner librement.</p>
     <div id="pages"></div>
   </div>
 </div>
@@ -175,6 +183,24 @@
   <div class="panel">
     <h2>Tout effacer ?</h2>
     <div class="btns"><button class="btn" id="clearNo">Non</button><button class="btn main" id="clearYes">Oui, effacer</button></div>
+  </div>
+</div>
+
+<div class="dlg" id="photoDlg">
+  <div class="panel big">
+    <h2>Ta photo en coloriage</h2>
+    <p>Règle le niveau de détail, puis lance-toi !</p>
+    <div id="photoBox"><canvas id="photoPrev"></canvas><div id="photoWait">Préparation…</div></div>
+    <div id="detailWrap">
+      <span>Moins de détails</span>
+      <input type="range" id="detail" min="0" max="10" value="4">
+      <span>Plus de détails</span>
+    </div>
+    <div class="btns">
+      <button class="btn" id="photoCancel">Annuler</button>
+      <button class="btn" id="photoOther">Autre photo</button>
+      <button class="btn main" id="photoGo">Colorier !</button>
+    </div>
   </div>
 </div>
 
@@ -540,8 +566,178 @@
     lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.clearRect(0, 0, lines.width, lines.height);
     lctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (state.page === 'photo') {
+      if (!photoLines) return;
+      // fit the photo outlines in a box a bit bigger than the coloring pages
+      const box = Math.min(ART * 1.12, SMIN - 170);
+      const k = box / Math.max(photoLines.width, photoLines.height);
+      const w = photoLines.width * k, h = photoLines.height * k;
+      lctx.imageSmoothingEnabled = true; lctx.imageSmoothingQuality = 'high';
+      lctx.drawImage(photoLines, (S - w) / 2, (S - h) / 2, w, h);
+      return;
+    }
     drawPage(lctx, state.page, ART, (S - ART) / 2, (S - ART) / 2);
   }
+
+  // ---------- Photo -> coloring page ----------
+  // Simplifies the photo into a few colour zones (k-means), cleans up tiny zones,
+  // then draws the borders between zones: every zone is closed, so the bucket fills nicely.
+  let photoLines = null, photoImg = null;
+  function boxBlur(src, W, H, r) {
+    const tmp = new Float32Array(W * H), out = new Float32Array(W * H), n = 2 * r + 1;
+    for (let y = 0; y < H; y++) {
+      let acc = 0; const row = y * W;
+      for (let x = -r; x <= r; x++) acc += src[row + Math.min(W - 1, Math.max(0, x))];
+      for (let x = 0; x < W; x++) {
+        tmp[row + x] = acc / n;
+        acc += src[row + Math.min(W - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      let acc = 0;
+      for (let y = -r; y <= r; y++) acc += tmp[Math.min(H - 1, Math.max(0, y)) * W + x];
+      for (let y = 0; y < H; y++) {
+        out[y * W + x] = acc / n;
+        acc += tmp[Math.min(H - 1, y + r + 1) * W + x] - tmp[Math.max(0, y - r) * W + x];
+      }
+    }
+    return out;
+  }
+  function photoToLines(img, detail) {
+    const M = 640, sc = M / Math.max(img.width, img.height);
+    const W = Math.max(8, Math.round(img.width * sc)), H = Math.max(8, Math.round(img.height * sc)), N = W * H;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+    cx.drawImage(img, 0, 0, W, H);
+    const d = cx.getImageData(0, 0, W, H).data;
+    // 1. blur each channel (twice = smoother)
+    const blurR = 3 - Math.round(detail / 5);
+    const ch = [0, 1, 2].map(o => {
+      const a = new Float32Array(N);
+      for (let i = 0; i < N; i++) a[i] = d[i * 4 + o];
+      return boxBlur(boxBlur(a, W, H, blurR), W, H, blurR);
+    });
+    const [R, G, B] = ch;
+    // 2. k-means on a sample of pixels
+    const K = 3 + detail;
+    const sample = [];
+    for (let i = 0; i < N; i += 7) sample.push(i);
+    sample.sort((a, b) => (R[a] * .3 + G[a] * .59 + B[a] * .11) - (R[b] * .3 + G[b] * .59 + B[b] * .11));
+    let cen = [];
+    for (let k = 0; k < K; k++) { const i = sample[Math.floor((k + .5) / K * sample.length)]; cen.push([R[i], G[i], B[i]]); }
+    const nearest = i => {
+      let best = 0, bd = Infinity;
+      for (let k = 0; k < K; k++) {
+        const dr = R[i] - cen[k][0], dg = G[i] - cen[k][1], db = B[i] - cen[k][2];
+        const dd = dr * dr * .9 + dg * dg * 1.2 + db * db * .7;
+        if (dd < bd) { bd = dd; best = k; }
+      }
+      return best;
+    };
+    for (let it = 0; it < 10; it++) {
+      const sum = Array.from({ length: K }, () => [0, 0, 0, 0]);
+      for (const i of sample) { const k = nearest(i); const s = sum[k]; s[0] += R[i]; s[1] += G[i]; s[2] += B[i]; s[3]++; }
+      cen = cen.map((c0, k) => sum[k][3] ? [sum[k][0] / sum[k][3], sum[k][1] / sum[k][3], sum[k][2] / sum[k][3]] : c0);
+    }
+    let lab = new Uint8Array(N);
+    for (let i = 0; i < N; i++) lab[i] = nearest(i);
+    // 3. majority filter to smooth zone borders
+    const cnt = new Uint8Array(K);
+    for (let it = 0; it < 3; it++) {
+      const nl = lab.slice();
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x; let best = lab[i], bc = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const l = lab[i + dy * W + dx]; if (++cnt[l] > bc) { bc = cnt[l]; best = l; }
+        }
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) cnt[lab[i + dy * W + dx]] = 0;
+        if (bc >= 5) nl[i] = best;
+      }
+      lab = nl;
+    }
+    // 4. merge zones that are too small to colour into a neighbour
+    const minArea = Math.round(N * (0.0035 - detail * 0.0003));
+    const comp = new Int32Array(N).fill(-1), stack = new Int32Array(N);
+    let cid = 0;
+    for (let s0 = 0; s0 < N; s0++) {
+      if (comp[s0] !== -1) continue;
+      const L = lab[s0]; let sp = 0, n = 0, perim = 0;
+      const near = new Uint32Array(K);
+      stack[sp++] = s0; comp[s0] = cid; const pix = [];
+      while (sp) {
+        const i = stack[--sp]; pix.push(i); n++;
+        const x = i % W; let edge = false;
+        const nb = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < N - W ? i + W : -1];
+        for (const j of nb) {
+          if (j < 0) continue;
+          if (lab[j] === L) { if (comp[j] === -1) { comp[j] = cid; stack[sp++] = j; } }
+          else { near[lab[j]]++; edge = true; }
+        }
+        if (edge) perim++;
+      }
+      // too small, or a thin ribbon (often a blurry edge between two zones): melt it into its main neighbour
+      if (n < minArea || n < perim * 3) {
+        let other = -1, bc = 0;
+        for (let k = 0; k < K; k++) if (near[k] > bc) { bc = near[k]; other = k; }
+        if (other >= 0) for (const i of pix) lab[i] = other;
+      }
+      cid++;
+    }
+    // 5. borders between zones (2 px wide) + a frame around the picture
+    const out = cx.createImageData(W, H), o = out.data;
+    const ink = i => { o[i * 4 + 3] = 255; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) { ink(i); continue; }
+      if (lab[i] !== lab[i + 1]) { ink(i); ink(i + 1); }
+      if (lab[i] !== lab[i + W]) { ink(i); ink(i + W); }
+    }
+    for (let i = 0; i < N; i++) { o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = 34; }
+    cx.putImageData(out, 0, 0);
+    return c;
+  }
+
+  const photoInput = document.createElement('input');
+  photoInput.type = 'file'; photoInput.accept = 'image/*'; photoInput.style.display = 'none';
+  document.body.appendChild(photoInput);
+  const photoDlg = $('#photoDlg'), photoPrev = $('#photoPrev'), detail = $('#detail');
+  let pending = null;
+  function pickPhoto() { photoInput.value = ''; photoInput.click(); }
+  photoInput.addEventListener('change', () => {
+    const f = photoInput.files && photoInput.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => { photoImg = img; modal.classList.remove('show'); photoDlg.classList.add('show'); updatePreview(); };
+    img.onerror = () => {
+      modal.classList.remove('show'); photoDlg.classList.add('show'); photoImg = null; pending = null;
+      const w = $('#photoWait'); w.textContent = 'Impossible de lire cette image 😕'; w.classList.add('show');
+    };
+    img.src = URL.createObjectURL(f);
+  });
+  function updatePreview() {
+    if (!photoImg) return;
+    $('#photoWait').textContent = 'Préparation…';
+    $('#photoWait').classList.add('show');
+    clearTimeout(updatePreview.t);
+    updatePreview.t = setTimeout(() => {
+      pending = photoToLines(photoImg, +detail.value);
+      photoPrev.width = pending.width; photoPrev.height = pending.height;
+      const c = photoPrev.getContext('2d');
+      c.fillStyle = '#fff'; c.fillRect(0, 0, pending.width, pending.height);
+      c.drawImage(pending, 0, 0);
+      $('#photoWait').classList.remove('show');
+    }, 60);
+  }
+  detail.addEventListener('input', updatePreview);
+  $('#photoCancel').addEventListener('click', () => photoDlg.classList.remove('show'));
+  $('#photoOther').addEventListener('click', pickPhoto);
+  $('#photoGo').addEventListener('click', () => {
+    if (!pending) return;
+    photoLines = pending;
+    photoDlg.classList.remove('show');
+    newPage('photo');
+    photoLines.toBlob(b => b && dbSet('photoLines', b), 'image/png');
+  });
   function clearPaint() {
     pctx.save(); pctx.setTransform(1, 0, 0, 1, 0, 0);
     pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, paint.width, paint.height);
@@ -613,6 +809,18 @@
     card.addEventListener('click', () => newPage(pg.id));
     pagesEl.appendChild(card);
   });
+  {
+    const card = document.createElement('div');
+    card.className = 'page';
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 300;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 300);
+    c.font = '120px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('📷', 150, 155);
+    card.append(cv, 'Ma photo');
+    card.addEventListener('click', pickPhoto);
+    pagesEl.insertBefore(card, pagesEl.children[1]);
+  }
   function newPage(id) {
     state.page = id;
     clearPaint(); renderLines();
@@ -657,6 +865,10 @@
     const saved = await dbGet('current');
     if (saved && saved.blob && saved.w === paint.width) {
       state.page = saved.page || 'blank';
+      if (state.page === 'photo') {
+        const pb = await dbGet('photoLines');
+        try { photoLines = pb ? await createImageBitmap(pb) : null; } catch { photoLines = null; }
+      }
       clearPaint(); renderLines();
       const p = Promise.resolve(saved.blob);
       await restoreFrom(p);
