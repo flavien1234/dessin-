@@ -117,12 +117,17 @@
     .swatch { width: 34px; height: 34px; }
     .bar { gap: 3px; padding-left: 6px; padding-right: 6px; }
   }
-  #toast {
-    position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%);
-    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 20px;
-    opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20; font-size: 15px;
-  }
-  #toast.show { opacity: .92; }
+  .dlg { position: fixed; inset: 0; background: rgba(40,30,25,.45); display: none;
+    align-items: center; justify-content: center; z-index: 15; padding: 20px; }
+  .dlg.show { display: flex; }
+  .dlg .panel { max-width: 420px; text-align: center; }
+  .dlg .panel.big { max-width: 760px; }
+  .dlg img { max-width: 100%; max-height: 60vh; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.15);
+    -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; touch-action: auto; }
+  .btns { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+  .btn { border: none; border-radius: 14px; padding: 12px 22px; font-size: 17px; cursor: pointer;
+    background: var(--soft); color: var(--ink); min-height: 44px; }
+  .btn.main { background: var(--accent); color: #fff; }
 </style>
 </head>
 <body>
@@ -166,7 +171,22 @@
   </div>
 </div>
 
-<div id="toast"></div>
+<div class="dlg" id="askClear">
+  <div class="panel">
+    <h2>Tout effacer ?</h2>
+    <div class="btns"><button class="btn" id="clearNo">Non</button><button class="btn main" id="clearYes">Oui, effacer</button></div>
+  </div>
+</div>
+
+<div class="dlg" id="saveDlg">
+  <div class="panel big">
+    <h2>Ton dessin 🎉</h2>
+    <p>Appuie longuement sur l'image, puis choisis « Enregistrer dans Photos ».</p>
+    <img id="saveImg" alt="Mon dessin">
+    <div class="btns"><button class="btn main" id="saveClose">OK</button></div>
+  </div>
+</div>
+
 
 <script>
 (() => {
@@ -554,10 +574,9 @@
   }
   $('#undo').addEventListener('click', () => { if (idx > 0) { idx--; restoreFrom(history[idx]); updateHistoryButtons(); } });
   $('#redo').addEventListener('click', () => { if (idx < history.length - 1) { idx++; restoreFrom(history[idx]); updateHistoryButtons(); } });
-  $('#clear').addEventListener('click', () => {
-    if (!confirm('Tout effacer ?')) return;
-    clearPaint(); snapshot();
-  });
+  $('#clear').addEventListener('click', () => $('#askClear').classList.add('show'));
+  $('#clearNo').addEventListener('click', () => $('#askClear').classList.remove('show'));
+  $('#clearYes').addEventListener('click', () => { clearPaint(); snapshot(); $('#askClear').classList.remove('show'); });
 
   // tiny IndexedDB helper for autosave
   const dbP = new Promise(res => {
@@ -607,10 +626,6 @@
   modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
 
   // ---------- Save / share ----------
-  function toast(msg) {
-    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200);
-  }
   $('#save').addEventListener('click', async () => {
     // export only what is visible on screen
     const pr = paint.getBoundingClientRect(), sr = stage.getBoundingClientRect();
@@ -624,14 +639,16 @@
     const name = `dessin-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Mon dessin' }); } catch {}
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = name; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      toast('Image enregistrée 🎉');
+      try { await navigator.share({ files: [file], title: 'Mon dessin' }); return; }
+      catch (err) { if (err && err.name === 'AbortError') return; }
     }
+    // Fallback: show the picture so it can be long-pressed and saved to Photos
+    const img = $('#saveImg');
+    if (img.src) URL.revokeObjectURL(img.src);
+    img.src = URL.createObjectURL(blob);
+    $('#saveDlg').classList.add('show');
   });
+  $('#saveClose').addEventListener('click', () => $('#saveDlg').classList.remove('show'));
 
   // ---------- Start ----------
   setColor(state.color);
