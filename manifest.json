@@ -1,0 +1,9 @@
+{
+  "name": "Dessin",
+  "short_name": "Dessin",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fdf6ec",
+  "theme_color": "#fdf6ec",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
