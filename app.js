@@ -75,11 +75,12 @@
     rainbow: { w: (s, p) => s * (0.5 + p) },
     eraser: { w: s => s * 2.5 },
     fill: {},
+    hand: {},
   };
 
   function setColor(col) {
     state.color = col;
-    if (state.tool === 'eraser' || state.tool === 'rainbow') state.tool = defaultDrawTool();
+    if (state.tool === 'eraser' || state.tool === 'rainbow' || state.tool === 'hand') state.tool = defaultDrawTool();
     refreshUI();
   }
   function defaultDrawTool() { return state.mode === 'sketch' ? 'graphite' : state.mode === 'ink' ? 'pen' : 'marker'; }
@@ -175,19 +176,31 @@
 
   // ================= Vue : zoom et déplacement à deux doigts =================
   const view = { z: 1, tx: 0, ty: 0 };
+  const ZMIN = .4, ZMAX = 8;
   function applyView() {
+    // la feuille ne peut pas sortir complètement de l'écran
+    const lim = S * view.z / 2 + 40;
+    view.tx = Math.max(-lim, Math.min(lim, view.tx)); view.ty = Math.max(-lim, Math.min(lim, view.ty));
     board.style.transform = `translate(-50%,-50%) translate(${view.tx}px,${view.ty}px) scale(${view.z})`;
-    $('#fit').style.display = (Math.abs(view.z - 1) > .01 || Math.abs(view.tx) > 2 || Math.abs(view.ty) > 2) ? 'block' : 'none';
+    $('#zPct').textContent = Math.round(view.z * 100) + ' %';
   }
   function resetView() { view.z = 1; view.tx = view.ty = 0; applyView(); }
-  $('#fit').addEventListener('click', resetView);
+  // zoom autour d'un point de l'écran (relatif au centre de la zone de dessin)
+  function zoomAt(z, px = 0, py = 0) {
+    z = Math.max(ZMIN, Math.min(ZMAX, z));
+    const qx = (px - view.tx) / view.z, qy = (py - view.ty) / view.z;
+    view.z = z; view.tx = px - z * qx; view.ty = py - z * qy; applyView();
+  }
+  $('#zIn').addEventListener('click', () => zoomAt(view.z * 1.4));
+  $('#zOut').addEventListener('click', () => zoomAt(view.z / 1.4));
+  $('#zPct').addEventListener('click', resetView);
   applyView();
   const rel = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }; };
 
   // ================= Traits =================
   let cur = null;
   const touches = new Map();
-  let pinch = null;
+  let pinch = null, pan = null; // pan = déplacement de la feuille avec un doigt / l'outil main
 
   function toBoard(e) {
     const r = board.getBoundingClientRect();
@@ -261,21 +274,32 @@
   const inUI = e => e.target.closest && e.target.closest('.floating');
   stage.addEventListener('pointerdown', e => {
     if (inUI(e)) return;
-    if (e.pointerType === 'pen') state.penSeen = true;
+    if (e.pointerType === 'pen') {
+      state.penSeen = true;
+      // la paume a touché juste avant le Pencil : on annule ce petit déplacement involontaire
+      if (pan && pan.type === 'touch') { Object.assign(view, pan.v0); applyView(); pan = null; }
+    }
     if (e.pointerType === 'touch') {
       if (cur && cur.type === 'pen') return; // on dessine au Pencil : la main est ignorée
+      if (e.isPrimary) { touches.clear(); pinch = null; pan = null; } // premier doigt d'un nouveau geste
       touches.set(e.pointerId, rel(e));
+      try { stage.setPointerCapture(e.pointerId); } catch {}
       if (touches.size === 2) {
+        // deux doigts : zoomer et déplacer
         if (cur) abortStroke();
+        pan = null;
         const [a, b] = [...touches.values()];
         pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, m0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, v0: { ...view } };
         return;
       }
-      if (touches.size > 2 || state.penSeen) return; // paume / doigts : pas de trait quand le Pencil est utilisé
+      if (touches.size > 2) return;
+      // un doigt : déplace la feuille quand le Pencil sert à dessiner (ou avec l'outil main)
+      if (state.penSeen || state.tool === 'hand') { pan = { id: e.pointerId, type: 'touch', p0: rel(e), v0: { ...view } }; return; }
     }
-    if (cur || (e.button && e.button !== 0)) return;
+    if (cur || pan || (e.button && e.button !== 0)) return;
     e.preventDefault();
     try { stage.setPointerCapture(e.pointerId); } catch {}
+    if (state.tool === 'hand') { pan = { id: e.pointerId, type: e.pointerType, p0: rel(e), v0: { ...view } }; return; }
     startStroke(e);
   });
   stage.addEventListener('pointermove', e => {
@@ -284,22 +308,36 @@
       if (pinch && touches.size >= 2) {
         const [a, b] = [...touches.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-        const v0 = pinch.v0, z = Math.min(8, Math.max(.5, v0.z * d / pinch.d0));
+        const v0 = pinch.v0, z = Math.min(ZMAX, Math.max(ZMIN, v0.z * d / pinch.d0));
         const qx = (pinch.m0.x - v0.tx) / v0.z, qy = (pinch.m0.y - v0.ty) / v0.z;
         view.z = z; view.tx = m.x - z * qx; view.ty = m.y - z * qy;
         applyView();
         return;
       }
     }
+    if (pan && e.pointerId === pan.id) {
+      const q = rel(e);
+      view.tx = pan.v0.tx + q.x - pan.p0.x; view.ty = pan.v0.ty + q.y - pan.p0.y; applyView();
+      return;
+    }
     if (cur && e.pointerId === cur.id) { e.preventDefault(); moveStroke(e); }
   });
   const up = e => {
     touches.delete(e.pointerId);
     if (touches.size < 2) pinch = null;
+    if (pan && e.pointerId === pan.id) pan = null;
     if (cur && e.pointerId === cur.id) endStroke();
   };
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', up);
+  stage.addEventListener('lostpointercapture', e => { if (touches.has(e.pointerId)) up(e); });
+  // souris / trackpad : molette = déplacer, Ctrl + molette (ou pincement du trackpad) = zoomer
+  stage.addEventListener('wheel', e => {
+    if (inUI(e)) return;
+    e.preventDefault();
+    if (e.ctrlKey) { const q = rel(e); zoomAt(view.z * Math.exp(-e.deltaY * .01), q.x, q.y); }
+    else { view.tx -= e.deltaX; view.ty -= e.deltaY; applyView(); }
+  }, { passive: false });
   for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'dblclick'])
     stage.addEventListener(t, e => { if (!inUI(e)) e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());

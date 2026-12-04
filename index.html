@@ -63,8 +63,9 @@
   #board { position: absolute; left: 50%; top: 50%; transform-origin: 50% 50%; pointer-events: none; background: #fff; }
   #board canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
   .floating { position: absolute; z-index: 20; touch-action: manipulation; }
-  #fit { top: 12px; right: 12px; display: none; border: none; background: #fff; border-radius: 14px; padding: 10px 14px;
-    font-size: 15px; box-shadow: 0 2px 10px rgba(0,0,0,.15); cursor: pointer; }
+  #zoomBox { right: 12px; bottom: 12px; display: flex; background: #fff; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.15); overflow: hidden; }
+  #zoomBox button { border: none; background: transparent; height: 46px; min-width: 46px; font-size: 24px; cursor: pointer; }
+  #zoomBox #zPct { font-size: 14px; min-width: 64px; border-left: 1px solid var(--soft); border-right: 1px solid var(--soft); }
 
   /* ---------- panneau leçon ---------- */
   #lesson { left: 12px; bottom: 12px; width: min(400px, calc(100% - 24px)); background: #fff; border-radius: 20px;
@@ -173,12 +174,17 @@
     <button class="tool" data-tool="rainbow"><span>🌈</span><small>Arc-en-ciel</small></button>
     <button class="tool" data-tool="fill"><span>🪣</span><small>Remplir</small></button>
     <button class="tool" data-tool="eraser"><span>🧽</span><small>Gomme</small></button>
+    <button class="tool" data-tool="hand"><span>✋</span><small>Déplacer</small></button>
     <div class="sep"></div>
     <div id="sizes"></div>
   </div>
   <div id="stage">
     <div id="board"></div>
-    <button class="floating" id="fit">⤢ Recadrer</button>
+    <div class="floating" id="zoomBox">
+      <button id="zOut" title="Dézoomer">−</button>
+      <button id="zPct" title="Recadrer">100 %</button>
+      <button id="zIn" title="Zoomer">+</button>
+    </div>
     <div class="floating" id="lesson">
       <header>
         <canvas id="lessonThumb" width="108" height="108"></canvas>
@@ -272,14 +278,18 @@
           <li><b>🌈 Arc-en-ciel</b> — la couleur change toute seule pendant que tu dessines.</li>
           <li><b>🪣 Remplir</b> — remplit d'un coup une zone fermée par tes traits. Il travaille toujours sur la couche Couleur.</li>
           <li><b>🧽 Gomme</b> — efface seulement l'étape où tu es (en Croquis, elle n'efface que le croquis).</li>
+          <li><b>✋ Déplacer</b> — pour faire glisser la feuille sans rien dessiner.</li>
         </ul>
         <p>Les ronds sous les outils règlent la <b>taille</b> du trait. La couleur se choisit en bas ; le dernier rond multicolore permet de choisir n'importe quelle teinte.</p>
 
         <h3>Les gestes</h3>
         <ul>
           <li><b>Apple Pencil</b> : il dessine. Dès qu'il a touché l'écran, ta main peut se poser sans faire de traits.</li>
-          <li><b>Deux doigts</b> : écarte-les pour <b>zoomer</b>, fais-les glisser pour <b>déplacer</b> le dessin. Le bouton <b>⤢ Recadrer</b> remet tout comme au début.</li>
-          <li>Sans Pencil, tu peux dessiner avec un doigt.</li>
+          <li><b>Deux doigts</b> : écarte-les pour <b>zoomer</b>, rapproche-les pour dézoomer, fais-les glisser pour <b>déplacer</b> la feuille.</li>
+          <li><b>Un doigt</b> : dès que tu as utilisé le Pencil, un doigt fait glisser la feuille (le Pencil, lui, dessine).</li>
+          <li><b>✋ Déplacer</b> (dans les outils) : avec cet outil, le doigt ou le Pencil déplacent la feuille au lieu de dessiner.</li>
+          <li>En bas à droite : <b>−</b> et <b>+</b> pour zoomer, et le <b>%</b> pour revenir à la vue de départ.</li>
+          <li>Sans Pencil, tu dessines avec un doigt, et tu déplaces la feuille avec deux doigts ou l'outil ✋.</li>
         </ul>
 
         <h3>Les modèles</h3>
@@ -403,7 +413,7 @@
 
         <h4>6. Ne gomme pas trop vite</h4>
         <p>Laisse tes traits « ratés » le temps de trouver le bon : ils te montrent où ne pas aller. De toute façon, on cachera tout le croquis après l'encrage.</p>
-        <div class="tip">💡 Zoome avec deux doigts pour les détails, puis appuie sur ⤢ Recadrer pour regarder ton dessin en entier : on voit beaucoup mieux les erreurs avec du recul.</div>
+        <div class="tip">💡 Zoome avec deux doigts pour les détails, puis appuie sur le % (en bas à droite) pour regarder ton dessin en entier : on voit beaucoup mieux les erreurs avec du recul.</div>
       </section>
 
       <section data-tab="ink">
@@ -508,7 +518,7 @@
         <h4>Ma main fait des traits</h4>
         <p>Touche une fois l'écran avec l'Apple Pencil : à partir de là, les doigts ne dessinent plus (ils servent à zoomer).</p>
         <h4>Je me suis perdu en zoomant</h4>
-        <p>Appuie sur <b>⤢ Recadrer</b>, en haut à droite du dessin.</p>
+        <p>Appuie sur le <b>%</b> en bas à droite du dessin : tout revient comme au début.</p>
         <h4>Où est passé mon dessin ?</h4>
         <p>Le dessin en cours est enregistré tout seul sur cet iPad et revient quand tu rouvres l'appli. Mais il n'y en a qu'un : avant d'en commencer un nouveau, garde l'ancien avec 💾 Enregistrer (il va dans tes Photos).</p>
         <h4>Recommencer seulement la couleur</h4>
