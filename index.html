@@ -5,726 +5,524 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Dessin">
 <meta name="theme-color" content="#fdf6ec">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <title>Dessin</title>
 <style>
-  :root {
-    --bg: #fdf6ec;
-    --bar: #ffffff;
-    --ink: #3a3330;
-    --accent: #ff8a5b;
-    --soft: #f1e7da;
-  }
+  :root { --bg: #fdf6ec; --bar: #fff; --ink: #3a3330; --accent: #ff8a5b; --accent2: #ffe3d6; --soft: #f1e7da; --blue: #1e7bf0; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; height: 100%; overflow: hidden;
-    background: var(--bg); color: var(--ink);
+    margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    -webkit-user-select: none; user-select: none;
-    -webkit-touch-callout: none;
-    overscroll-behavior: none;
-    touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    overscroll-behavior: none; touch-action: none;
   }
   body { display: flex; flex-direction: column; }
+  button { font-family: inherit; color: var(--ink); }
 
-  .bar {
-    background: var(--bar);
-    display: flex; align-items: center; gap: 6px;
-    padding: 8px 12px;
-    box-shadow: 0 1px 8px rgba(0,0,0,.08);
-    z-index: 2; flex-wrap: wrap; justify-content: center;
-  }
-  #top { padding-top: max(8px, env(safe-area-inset-top)); }
-  #bottom {
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
-    box-shadow: 0 -1px 8px rgba(0,0,0,.08);
-  }
-  .group { display: flex; align-items: center; gap: 4px; }
-  .sep { width: 1px; height: 34px; background: var(--soft); margin: 0 6px; }
-  .spacer { flex: 1; }
-
-  button.tool {
-    border: none; background: transparent; color: var(--ink);
-    width: 56px; height: 54px; border-radius: 14px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-size: 24px; line-height: 1; cursor: pointer; padding: 0;
-    transition: background .15s, transform .1s;
-  }
-  button.tool small { font-size: 10px; margin-top: 3px; opacity: .7; }
+  /* ---------- barres ---------- */
+  .bar { background: var(--bar); display: flex; align-items: center; gap: 4px; padding: 6px 10px; z-index: 30;
+    box-shadow: 0 1px 8px rgba(0,0,0,.08); flex-wrap: wrap; justify-content: center; }
+  #top { padding-top: max(6px, env(safe-area-inset-top)); }
+  #bottom { padding-bottom: max(8px, env(safe-area-inset-bottom)); box-shadow: 0 -1px 8px rgba(0,0,0,.08); gap: 5px; }
+  .sep { width: 1px; height: 34px; background: var(--soft); margin: 0 6px; flex: none; }
+  button.tool { border: none; background: transparent; width: 54px; height: 52px; border-radius: 14px; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 23px; line-height: 1;
+    cursor: pointer; transition: background .15s, transform .1s; flex: none; }
+  button.tool small { font-size: 9.5px; margin-top: 3px; opacity: .75; white-space: nowrap; }
   button.tool:active { transform: scale(.92); }
-  button.tool.on { background: #ffe3d6; box-shadow: inset 0 0 0 2px var(--accent); }
+  button.tool.on { background: var(--accent2); box-shadow: inset 0 0 0 2px var(--accent); }
   button.tool:disabled { opacity: .3; }
+  button.tool.off span { opacity: .3; }
 
-  #sizeWrap { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
-  #size { width: 130px; accent-color: var(--accent); }
-  #sizeDot {
-    width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
-    border-radius: 50%; background: var(--soft);
-  }
-  #sizeDot span { display: block; border-radius: 50%; background: #000; }
+  #modes { display: flex; background: var(--soft); border-radius: 16px; padding: 3px; gap: 2px; }
+  #modes button { border: none; background: transparent; border-radius: 13px; height: 48px; padding: 0 12px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; opacity: .7; }
+  #modes button span { font-size: 21px; }
+  #modes button.on { background: #fff; opacity: 1; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 
-  .swatch {
-    width: 38px; height: 38px; border-radius: 50%;
-    border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15);
-    cursor: pointer; transition: transform .1s; flex: none;
-  }
-  .swatch.on { transform: scale(1.2); box-shadow: 0 0 0 3px var(--ink); }
-  #custom {
-    position: relative; overflow: hidden;
-    background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
-  }
+  #main { flex: 1; display: flex; min-height: 0; }
+  #side { width: 66px; background: var(--bar); display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none;
+    padding: 8px 0; overflow-y: auto; z-index: 25; box-shadow: 1px 0 8px rgba(0,0,0,.06); touch-action: pan-y; }
+  #side .sep { width: 40px; height: 1px; margin: 6px 0; }
+  #sizes { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .sz { width: 46px; height: 40px; border: none; background: transparent; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .sz i { display: block; border-radius: 50%; background: var(--ink); }
+  .sz.on { background: var(--accent2); box-shadow: inset 0 0 0 2px var(--accent); }
+
+  .swatch { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15);
+    cursor: pointer; transition: transform .1s; flex: none; }
+  .swatch.on { transform: scale(1.18); box-shadow: 0 0 0 3px var(--ink); }
+  #custom { position: relative; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
   #custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 
-  #stage { flex: 1; position: relative; overflow: hidden; }
-  #stage canvas {
-    position: absolute; left: 50%; top: 50%;
-    transform: translate(-50%, -50%);
-    touch-action: none;
-  }
-  #lines { pointer-events: none; }
+  /* ---------- zone de dessin ---------- */
+  #stage { flex: 1; position: relative; overflow: hidden; background: #e9e1d6; min-width: 0; }
+  #board { position: absolute; left: 50%; top: 50%; transform-origin: 50% 50%; pointer-events: none; background: #fff; }
+  #board canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .floating { position: absolute; z-index: 20; touch-action: manipulation; }
+  #fit { top: 12px; right: 12px; display: none; border: none; background: #fff; border-radius: 14px; padding: 10px 14px;
+    font-size: 15px; box-shadow: 0 2px 10px rgba(0,0,0,.15); cursor: pointer; }
 
-  #modal {
-    position: fixed; inset: 0; background: rgba(40,30,25,.45);
-    display: none; align-items: center; justify-content: center; z-index: 10;
-    padding: 20px;
-  }
-  #modal.show { display: flex; }
-  .panel {
-    background: #fff; border-radius: 24px; padding: 24px; max-width: 760px; width: 100%;
-    max-height: 90%; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25);
-    touch-action: pan-y;
-  }
-  .panel h2 { margin: 0 0 4px; font-size: 24px; }
-  .panel p { margin: 0 0 18px; opacity: .7; }
-  #pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
-  .page {
-    border: 2px solid var(--soft); border-radius: 18px; padding: 8px; background: #fff;
-    cursor: pointer; text-align: center; font-size: 15px; transition: transform .1s, border-color .15s;
-  }
-  .page:active { transform: scale(.96); border-color: var(--accent); }
-  .page canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 10px; background: #fff; }
-  .close { float: right; font-size: 26px; border: none; background: none; cursor: pointer; color: var(--ink); }
+  /* ---------- panneau leçon ---------- */
+  #lesson { left: 12px; bottom: 12px; width: min(400px, calc(100% - 24px)); background: #fff; border-radius: 20px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 14px 16px; display: none; }
+  #lesson.show { display: block; }
+  #lesson header { display: flex; align-items: center; gap: 10px; }
+  #lessonThumb { width: 54px; height: 54px; border-radius: 10px; box-shadow: 0 0 0 1px var(--soft); flex: none; background: #fff; }
+  #lesson h3 { margin: 0; font-size: 16px; }
+  #lesson .count { font-size: 13px; opacity: .65; }
+  #lesson .icons { margin-left: auto; display: flex; gap: 4px; }
+  #lesson .icons button { border: none; background: var(--soft); width: 38px; height: 38px; border-radius: 12px; font-size: 16px; cursor: pointer; }
+  #lessonText { margin: 10px 0 12px; font-size: 16px; line-height: 1.45; }
+  #lessonDots { display: flex; gap: 4px; margin-top: 10px; }
+  #lessonDots i { flex: 1; height: 4px; border-radius: 2px; background: var(--soft); }
+  #lessonDots i.done { background: var(--accent); }
+  #lesson.mini #lessonText, #lesson.mini .nav, #lesson.mini #lessonDots { display: none; }
+  .nav { display: flex; gap: 8px; }
+  .btn { border: none; border-radius: 14px; padding: 10px 18px; font-size: 16px; cursor: pointer; background: var(--soft); min-height: 44px; }
+  .btn.main { background: var(--accent); color: #fff; font-weight: 600; }
+  .btn:disabled { opacity: .35; }
+  .btn.on { background: #dceaff; }
+  .nav .grow { flex: 1; }
+
+  /* ---------- fenêtres ---------- */
+  .dlg { position: fixed; inset: 0; background: rgba(40,30,25,.45); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .dlg.show { display: flex; }
+  .panel { background: #fff; border-radius: 24px; padding: 22px 24px; width: 100%; max-width: 420px; max-height: 92%; overflow: auto;
+    box-shadow: 0 10px 40px rgba(0,0,0,.25); touch-action: pan-y; -webkit-overflow-scrolling: touch; position: relative; }
+  .panel.wide { max-width: 900px; }
+  .panel h2 { margin: 0 0 4px; font-size: 24px; padding-right: 44px; }
+  .panel p.sub { margin: 0 0 16px; opacity: .75; line-height: 1.45; }
+  .close { position: absolute; top: 14px; right: 14px; border: none; background: var(--soft); width: 40px; height: 40px; border-radius: 50%; font-size: 18px; cursor: pointer; z-index: 2; }
+  .col { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .cat { margin: 22px 0 10px; font-size: 17px; }
+  .card { border: 2px solid var(--soft); border-radius: 18px; padding: 8px; background: #fff; text-align: center; font-size: 15px; }
+  .card canvas, .card .emo { width: 100%; aspect-ratio: 1; display: block; border-radius: 10px; background: #fff; }
+  .card b { display: block; margin: 6px 0; font-weight: 600; }
+  .card .row { display: flex; gap: 6px; }
+  .card .row button { flex: 1; border: none; border-radius: 10px; padding: 9px 2px; font-size: 13.5px; cursor: pointer; background: var(--soft); }
+  .card .row button.l { background: #dceaff; }
+  .card.big { cursor: pointer; }
+  .card.big:active { transform: scale(.97); }
+  .emo { font-size: 64px; display: flex !important; align-items: center; justify-content: center; background: var(--bg) !important; }
+
+  #saveImg { max-width: 100%; max-height: 60vh; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.15);
+    -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; touch-action: auto; display: block; margin: 0 auto; }
+
+  /* ---------- guide ---------- */
+  #guide .panel { padding: 0; display: flex; flex-direction: column; overflow: hidden; height: 92%; }
+  #guide .head { padding: 20px 24px 0; }
+  #tabs { display: flex; gap: 6px; overflow-x: auto; padding: 12px 24px; border-bottom: 1px solid var(--soft); touch-action: pan-x; flex: none; }
+  #tabs button { border: none; background: var(--soft); border-radius: 20px; padding: 9px 14px; font-size: 14.5px; cursor: pointer; white-space: nowrap; flex: none; }
+  #tabs button.on { background: var(--ink); color: #fff; }
+  #guideBody { overflow-y: auto; padding: 6px 26px 30px; touch-action: pan-y; -webkit-overflow-scrolling: touch; flex: 1; }
+  #guideBody section { display: none; max-width: 680px; }
+  #guideBody section.on { display: block; }
+  #guideBody h3 { font-size: 20px; margin: 22px 0 6px; }
+  #guideBody h4 { font-size: 16.5px; margin: 18px 0 4px; }
+  #guideBody p, #guideBody li { font-size: 16px; line-height: 1.55; }
+  #guideBody li { margin-bottom: 4px; }
+  #guideBody .tip { background: #eef6ff; border-radius: 14px; padding: 10px 14px; margin: 12px 0; line-height: 1.5; }
+  #guideBody .warn { background: #fff3e6; border-radius: 14px; padding: 10px 14px; margin: 12px 0; line-height: 1.5; }
+  #guideBody figure { margin: 12px 0; text-align: center; }
+  #guideBody figure svg { max-width: 100%; height: auto; }
+  #guideBody figcaption { font-size: 13.5px; opacity: .7; margin-top: 4px; }
+  #guideBody ol.ex li { margin-bottom: 10px; }
 
   @media (max-width: 900px) {
-    button.tool { width: 50px; }
+    button.tool { width: 48px; }
     button.tool small { font-size: 9px; }
-    #size { width: 90px; }
+    #modes button { padding: 0 8px; font-size: 13.5px; }
+    .swatch { width: 31px; height: 31px; }
     .sep { margin: 0 2px; }
-    .swatch { width: 34px; height: 34px; }
-    .bar { gap: 3px; padding-left: 6px; padding-right: 6px; }
+    .bar { padding-left: 4px; padding-right: 4px; gap: 2px; }
+    #bottom { gap: 3px; }
   }
-  .dlg { position: fixed; inset: 0; background: rgba(40,30,25,.45); display: none;
-    align-items: center; justify-content: center; z-index: 15; padding: 20px; }
-  .dlg.show { display: flex; }
-  .dlg .panel { max-width: 420px; text-align: center; }
-  .dlg .panel.big { max-width: 760px; }
-  .dlg img { max-width: 100%; max-height: 60vh; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.15);
-    -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; touch-action: auto; }
-  .btns { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
-  .btn { border: none; border-radius: 14px; padding: 12px 22px; font-size: 17px; cursor: pointer;
-    background: var(--soft); color: var(--ink); min-height: 44px; }
-  .btn.main { background: var(--accent); color: #fff; }
 </style>
 </head>
 <body>
 
 <div class="bar" id="top">
-  <div class="group" id="tools">
-    <button class="tool on" data-tool="pencil"><span>✏️</span><small>Crayon</small></button>
+  <button class="tool" id="modelsBtn"><span>📚</span><small>Modèles</small></button>
+  <button class="tool" id="guideBtn"><span>📖</span><small>Guide</small></button>
+  <div class="sep"></div>
+  <div id="modes">
+    <button data-mode="sketch"><span>✏️</span>Croquis</button>
+    <button data-mode="ink"><span>✒️</span>Encre</button>
+    <button data-mode="color"><span>🎨</span>Couleur</button>
+  </div>
+  <button class="tool" id="sketchVis"><span>👁</span><small>Croquis</small></button>
+  <div class="sep"></div>
+  <button class="tool" id="undo"><span>↩️</span><small>Annuler</small></button>
+  <button class="tool" id="redo"><span>↪️</span><small>Refaire</small></button>
+  <button class="tool" id="clear"><span>🗑️</span><small>Effacer</small></button>
+  <button class="tool" id="save"><span>💾</span><small>Enregistrer</small></button>
+</div>
+
+<div id="main">
+  <div id="side">
+    <button class="tool" data-tool="graphite"><span>✏️</span><small>Graphite</small></button>
+    <button class="tool" data-tool="pen"><span>🖊️</span><small>Stylo</small></button>
     <button class="tool" data-tool="marker"><span>🖍️</span><small>Feutre</small></button>
+    <button class="tool" data-tool="water"><span>🖌️</span><small>Aquarelle</small></button>
     <button class="tool" data-tool="rainbow"><span>🌈</span><small>Arc-en-ciel</small></button>
     <button class="tool" data-tool="fill"><span>🪣</span><small>Remplir</small></button>
     <button class="tool" data-tool="eraser"><span>🧽</span><small>Gomme</small></button>
+    <div class="sep"></div>
+    <div id="sizes"></div>
   </div>
-  <div class="sep"></div>
-  <div id="sizeWrap">
-    <div id="sizeDot"><span></span></div>
-    <input type="range" id="size" min="1" max="60" value="8">
+  <div id="stage">
+    <div id="board"></div>
+    <button class="floating" id="fit">⤢ Recadrer</button>
+    <div class="floating" id="lesson">
+      <header>
+        <canvas id="lessonThumb" width="108" height="108"></canvas>
+        <div><h3 id="lessonTitle"></h3><div class="count" id="lessonCount"></div></div>
+        <div class="icons">
+          <button id="lessonMini" title="Réduire">▾</button>
+          <button id="lessonQuit" title="Quitter la leçon">✕</button>
+        </div>
+      </header>
+      <div id="lessonDots"></div>
+      <div id="lessonText"></div>
+      <div class="nav">
+        <button class="btn" id="lessonPrev">◀</button>
+        <button class="btn on" id="lessonShow">👁 Modèle</button>
+        <button class="btn main grow" id="lessonNext">Suivant ▶</button>
+      </div>
+    </div>
   </div>
-  <div class="sep"></div>
-  <div class="group">
-    <button class="tool" id="undo"><span>↩️</span><small>Annuler</small></button>
-    <button class="tool" id="redo"><span>↪️</span><small>Refaire</small></button>
-    <button class="tool" id="pagesBtn"><span>🖼️</span><small>Coloriages</small></button>
-    <button class="tool" id="clear"><span>🗑️</span><small>Effacer</small></button>
-    <button class="tool" id="save"><span>💾</span><small>Enregistrer</small></button>
-  </div>
-</div>
-
-<div id="stage">
-  <canvas id="paint"></canvas>
-  <canvas id="lines"></canvas>
 </div>
 
 <div class="bar" id="bottom"></div>
 
-<div id="modal">
-  <div class="panel">
-    <button class="close" id="closeModal">✕</button>
-    <h2>Que veux-tu faire ?</h2>
-    <p id="modalMsg">Choisis un coloriage, une de tes photos 📷, ou une page blanche pour dessiner librement.</p>
-    <div id="pages"></div>
+<!-- ============ Modèles ============ -->
+<div class="dlg" id="models">
+  <div class="panel wide">
+    <button class="close" data-close>✕</button>
+    <h2>Que veux-tu dessiner ?</h2>
+    <p class="sub"><b>🎨 Colorier</b> : le dessin est déjà tracé, il n'y a plus qu'à le mettre en couleurs.<br><b>✏️ Leçon</b> : tu le dessines toi-même, étape par étape, puis tu l'encres et tu le colories.</p>
+    <div class="grid" id="startCards"></div>
+    <div id="modelCats"></div>
   </div>
 </div>
 
-<div class="dlg" id="askClear">
+<!-- ============ Effacer ============ -->
+<div class="dlg" id="clearDlg">
   <div class="panel">
-    <h2>Tout effacer ?</h2>
-    <div class="btns"><button class="btn" id="clearNo">Non</button><button class="btn main" id="clearYes">Oui, effacer</button></div>
+    <button class="close" data-close>✕</button>
+    <h2>Effacer…</h2>
+    <div class="col">
+      <button class="btn" data-clear="sketch">✏️ Le croquis</button>
+      <button class="btn" data-clear="ink">✒️ L'encre</button>
+      <button class="btn" data-clear="paint">🎨 Les couleurs</button>
+      <button class="btn main" data-clear="all">🗑️ Tout</button>
+    </div>
   </div>
 </div>
 
+<!-- ============ Enregistrer ============ -->
 <div class="dlg" id="saveDlg">
-  <div class="panel big">
+  <div class="panel wide" style="max-width:760px;text-align:center">
+    <button class="close" data-close>✕</button>
     <h2>Ton dessin 🎉</h2>
-    <p>Appuie longuement sur l'image, puis choisis « Enregistrer dans Photos ».</p>
+    <p class="sub">Appuie longuement sur l'image, puis choisis « Enregistrer dans Photos ».</p>
     <img id="saveImg" alt="Mon dessin">
-    <div class="btns"><button class="btn main" id="saveClose">OK</button></div>
   </div>
 </div>
 
+<!-- ============ Guide ============ -->
+<div class="dlg" id="guide">
+  <div class="panel wide">
+    <button class="close" data-close>✕</button>
+    <div class="head"><h2>📖 Le guide</h2></div>
+    <div id="tabs">
+      <button data-tab="start" class="on">1. Bien démarrer</button>
+      <button data-tab="shapes">2. Les formes</button>
+      <button data-tab="sketch">3. Le croquis</button>
+      <button data-tab="ink">4. L'encrage</button>
+      <button data-tab="color">5. La couleur</button>
+      <button data-tab="ex">6. Exercices</button>
+      <button data-tab="faq">7. Astuces</button>
+    </div>
+    <div id="guideBody">
 
-<script>
-(() => {
-  // ---------- Coloring pages (drawn in a 100 x 100 space) ----------
-  const circle = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke(); };
-  const ellipse = (c, x, y, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); c.stroke(); };
-  const poly = (c, pts, close = true) => {
-    c.beginPath(); c.moveTo(pts[0], pts[1]);
-    for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
-    if (close) c.closePath(); c.stroke();
-  };
-  const rect = (c, x, y, w, h) => { c.beginPath(); c.rect(x, y, w, h); c.stroke(); };
-  const frame = c => { c.beginPath(); c.roundRect ? c.roundRect(1, 1, 98, 98, 4) : c.rect(1, 1, 98, 98); c.stroke(); };
-  const mirror = (c, fn) => { fn(); c.save(); c.translate(100, 0); c.scale(-1, 1); fn(); c.restore(); };
+      <section data-tab="start" class="on">
+        <h3>Un dessin, c'est 3 étapes</h3>
+        <p>Les dessinateurs ne dessinent presque jamais « du premier coup » : ils avancent par couches. Dans l'appli, chaque étape a sa propre couche (un « calque ») : ce que tu fais sur l'une ne touche jamais les autres. Tu changes d'étape avec les trois boutons en haut.</p>
+        <ol>
+          <li><b>✏️ Croquis</b> — le brouillon. Des traits légers et gris, que tu peux rater autant que tu veux. On cherche les formes et les proportions.</li>
+          <li><b>✒️ Encre</b> — les traits définitifs. Tu repasses proprement par-dessus le croquis, seulement sur les traits que tu veux garder.</li>
+          <li><b>🎨 Couleur</b> — la couleur se pose <i>sous</i> l'encre : tu ne peux pas abîmer tes traits en coloriant.</li>
+        </ol>
+        <p>Quand l'encrage est fini, appuie sur <b>👁 Croquis</b> pour cacher le brouillon : il ne reste que ton beau dessin. Tu peux le réafficher à tout moment.</p>
+        <div class="tip">💡 Chaque étape se souvient de son outil, de sa couleur et de sa taille : en Croquis tu retrouves ton graphite gris, en Encre ton stylo noir, en Couleur ta dernière couleur.</div>
 
-  const PAGES = [
-    { id: 'blank', name: 'Page blanche', draw: () => {} },
-    { id: 'mandala', name: 'Mandala', draw: c => {
-      const P = Math.PI;
-      circle(c, 50, 50, 5);
-      for (let i = 0; i < 8; i++) {
-        const a = i * P / 4;
-        ellipse(c, 50 + Math.cos(a) * 11, 50 + Math.sin(a) * 11, 5.5, 2.6, a);
-      }
-      circle(c, 50, 50, 17);
-      for (let i = 0; i < 16; i++) {
-        const a = i * P / 8, d = P / 16;
-        c.beginPath();
-        c.moveTo(50 + Math.cos(a - d) * 17, 50 + Math.sin(a - d) * 17);
-        c.quadraticCurveTo(50 + Math.cos(a - d * .2) * 26, 50 + Math.sin(a - d * .2) * 26, 50 + Math.cos(a) * 31, 50 + Math.sin(a) * 31);
-        c.quadraticCurveTo(50 + Math.cos(a + d * .2) * 26, 50 + Math.sin(a + d * .2) * 26, 50 + Math.cos(a + d) * 17, 50 + Math.sin(a + d) * 17);
-        c.stroke();
-        circle(c, 50 + Math.cos(a) * 23, 50 + Math.sin(a) * 23, 1.6);
-      }
-      circle(c, 50, 50, 32);
-      for (let i = 0; i < 12; i++) {
-        const a = i * P / 6;
-        ellipse(c, 50 + Math.cos(a) * 39, 50 + Math.sin(a) * 39, 7, 3.8, a);
-        const b = a + P / 12;
-        circle(c, 50 + Math.cos(b) * 41, 50 + Math.sin(b) * 41, 2.2);
-      }
-      circle(c, 50, 50, 47);
-    }},
-    { id: 'flower', name: 'Fleur', draw: c => {
-      frame(c);
-      c.beginPath(); c.moveTo(50, 42); c.quadraticCurveTo(46, 60, 50, 78); c.stroke();
-      c.beginPath(); c.moveTo(49, 62); c.quadraticCurveTo(36, 52, 30, 58); c.quadraticCurveTo(38, 68, 49, 62); c.stroke();
-      c.beginPath(); c.moveTo(49, 68); c.quadraticCurveTo(62, 58, 70, 63); c.quadraticCurveTo(62, 74, 49, 68); c.stroke();
-      for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4;
-        ellipse(c, 50 + Math.cos(a) * 13, 32 + Math.sin(a) * 13, 8.5, 4.8, a);
-      }
-      circle(c, 50, 32, 7);
-      rect(c, 33, 77, 34, 5);
-      poly(c, [36, 82, 64, 82, 60, 96, 40, 96]);
-      circle(c, 50, 89, 3);
-      for (const [x, y] of [[15, 15], [85, 18], [82, 45], [16, 50]]) {
-        circle(c, x, y, 2);
-        for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; circle(c, x + Math.cos(a) * 4, y + Math.sin(a) * 4, 2); }
-      }
-    }},
-    { id: 'house', name: 'Maison', draw: c => {
-      frame(c);
-      c.beginPath(); c.moveTo(1, 84); c.quadraticCurveTo(50, 78, 99, 86); c.stroke();
-      rect(c, 59, 26, 7, 16);
-      rect(c, 25, 50, 45, 32);
-      poly(c, [19, 51, 47.5, 24, 76, 51]);
-      rect(c, 42, 64, 11, 18); circle(c, 51, 73, .9);
-      for (const x of [29, 57]) {
-        rect(c, x, 56, 9, 9);
-        poly(c, [x + 4.5, 56, x + 4.5, 65], false); poly(c, [x, 60.5, x + 9, 60.5], false);
-      }
-      circle(c, 47.5, 40, 4);
-      circle(c, 85, 14, 7);
-      for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4;
-        poly(c, [85 + Math.cos(a) * 9, 14 + Math.sin(a) * 9, 85 + Math.cos(a) * 13, 14 + Math.sin(a) * 13], false);
-      }
-      c.beginPath(); c.moveTo(12, 22); c.arc(18, 20, 6, Math.PI * .8, Math.PI * 1.85); c.arc(27, 19, 7, Math.PI * 1.15, Math.PI * 1.95);
-      c.arc(33, 23, 4, Math.PI * 1.5, Math.PI * .5); c.lineTo(12, 27); c.arc(12, 24.5, 2.5, Math.PI * .5, Math.PI * 1.5); c.stroke();
-      rect(c, 82, 62, 6, 21);
-      circle(c, 85, 53, 11);
-      for (const [x, y] of [[80, 50], [89, 55], [84, 46]]) circle(c, x, y, 1.6);
-      for (const x of [8, 14, 20]) { c.beginPath(); c.moveTo(x, 91); c.lineTo(x, 86); c.stroke(); circle(c, x, 84, 2.2); }
-    }},
-    { id: 'fish', name: 'Poisson', draw: c => {
-      frame(c);
-      poly(c, [66, 50, 86, 34, 82, 50, 86, 66]);
-      poly(c, [36, 37, 48, 25, 58, 38]);
-      poly(c, [42, 63, 50, 72, 56, 62]);
-      ellipse(c, 44, 50, 25, 15);
-      circle(c, 30, 46, 4); circle(c, 30.5, 46, 1.6);
-      c.beginPath(); c.arc(22, 53, 3, -.2, Math.PI * .6); c.stroke();
-      c.beginPath(); c.arc(30, 50, 12, -Math.PI * .3, Math.PI * .3); c.stroke();
-      for (const [x, y] of [[48, 44], [56, 44], [52, 52], [60, 52], [48, 58], [56, 58]]) {
-        c.beginPath(); c.arc(x, y, 4, -Math.PI * .4, Math.PI * .4); c.stroke();
-      }
-      circle(c, 18, 30, 3); circle(c, 13, 20, 2.2); circle(c, 19, 11, 1.6);
-      for (const x of [10, 90]) {
-        c.beginPath(); c.moveTo(x, 99); c.bezierCurveTo(x - 6, 90, x + 6, 82, x - 2, 72); c.bezierCurveTo(x + 8, 80, x + 2, 92, x + 5, 99); c.stroke();
-      }
-      c.beginPath(); c.moveTo(1, 90);
-      for (let x = 1; x < 99; x += 8) c.quadraticCurveTo(x + 4, 86, x + 8, 90);
-      c.stroke();
-    }},
-    { id: 'cat', name: 'Chat', draw: c => {
-      frame(c);
-      c.beginPath(); c.moveTo(66, 84); c.bezierCurveTo(88, 86, 92, 60, 82, 52); c.bezierCurveTo(78, 49, 76, 53, 79, 56); c.bezierCurveTo(85, 66, 80, 79, 66, 78); c.stroke();
-      ellipse(c, 50, 74, 19, 17);
-      ellipse(c, 50, 78, 9, 11);
-      poly(c, [34, 28, 31, 7, 46, 21]); poly(c, [36, 25, 34, 13, 43, 22]);
-      poly(c, [66, 28, 69, 7, 54, 21]); poly(c, [64, 25, 66, 13, 57, 22]);
-      circle(c, 50, 40, 20);
-      ellipse(c, 42, 37, 4, 5); ellipse(c, 58, 37, 4, 5);
-      ellipse(c, 42, 38, 1.6, 3); ellipse(c, 58, 38, 1.6, 3);
-      poly(c, [47.5, 45, 52.5, 45, 50, 48]);
-      c.beginPath(); c.moveTo(50, 48); c.quadraticCurveTo(50, 52, 46, 51); c.moveTo(50, 48); c.quadraticCurveTo(50, 52, 54, 51); c.stroke();
-      for (const s of [-1, 1]) {
-        poly(c, [50 + s * 8, 46, 50 + s * 24, 43], false);
-        poly(c, [50 + s * 8, 48, 50 + s * 24, 49], false);
-      }
-      ellipse(c, 41, 90, 6, 3.5); ellipse(c, 59, 90, 6, 3.5);
-      circle(c, 85, 15, 5); circle(c, 85, 15, 2);
-    }},
-    { id: 'butterfly', name: 'Papillon', draw: c => {
-      mirror(c, () => {
-        c.beginPath(); c.moveTo(52, 42); c.bezierCurveTo(70, 8, 97, 5, 93, 30); c.bezierCurveTo(91, 46, 70, 50, 52, 50); c.stroke();
-        c.beginPath(); c.moveTo(52, 52); c.bezierCurveTo(76, 49, 94, 62, 86, 80); c.bezierCurveTo(79, 93, 60, 82, 52, 58); c.stroke();
-        circle(c, 79, 25, 6.5); circle(c, 79, 25, 3); circle(c, 66, 38, 3);
-        circle(c, 74, 70, 5.5); circle(c, 63, 62, 2.5); circle(c, 82, 61, 2);
-        c.beginPath(); c.moveTo(51.5, 24); c.quadraticCurveTo(56, 12, 62, 9); c.stroke();
-        circle(c, 63, 8.5, 1.8);
-      });
-      ellipse(c, 50, 52, 3.3, 22);
-      circle(c, 50, 26, 4.5);
-    }},
-    { id: 'rocket', name: 'Fusée', draw: c => {
-      frame(c);
-      for (const [x, y, r] of [[15, 15, 1.5], [80, 12, 2], [88, 40, 1.2], [12, 60, 1.8], [25, 85, 1.2], [86, 75, 1.6]]) {
-        poly(c, [x, y - r * 2.5, x + r, y - r, x + r * 2.5, y, x + r, y + r, x, y + r * 2.5, x - r, y + r, x - r * 2.5, y, x - r, y - r]);
-      }
-      circle(c, 22, 32, 8); circle(c, 20, 29, 1.8); circle(c, 25, 35, 1.2);
-      mirror(c, () => {
-        c.beginPath(); c.moveTo(42, 62); c.lineTo(32, 76); c.lineTo(32, 82); c.lineTo(42, 75); c.stroke();
-      });
-      c.beginPath(); c.moveTo(50, 10); c.bezierCurveTo(62, 22, 62, 50, 58, 76); c.lineTo(42, 76); c.bezierCurveTo(38, 50, 38, 22, 50, 10); c.stroke();
-      c.beginPath(); c.moveTo(43.5, 24); c.quadraticCurveTo(50, 21, 56.5, 24); c.stroke();
-      circle(c, 50, 40, 6); circle(c, 50, 40, 4);
-      rect(c, 46, 54, 8, 14);
-      c.beginPath(); c.moveTo(44, 76); c.bezierCurveTo(42, 84, 47, 88, 50, 96); c.bezierCurveTo(53, 88, 58, 84, 56, 76); c.stroke();
-      c.beginPath(); c.moveTo(47, 76); c.quadraticCurveTo(47, 83, 50, 88); c.quadraticCurveTo(53, 83, 53, 76); c.stroke();
-    }},
-  ];
+        <h3>Les outils (à gauche)</h3>
+        <ul>
+          <li><b>✏️ Graphite</b> — le crayon à papier, un peu transparent : là où les traits se croisent, c'est plus foncé, comme sur du vrai papier. Idéal pour le croquis.</li>
+          <li><b>🖊️ Stylo</b> — sensible à la pression : appuie doucement pour un trait fin, plus fort pour un trait épais. Parfait pour l'encre.</li>
+          <li><b>🖍️ Feutre</b> — un trait toujours de la même épaisseur, net et couvrant.</li>
+          <li><b>🖌️ Aquarelle</b> — large et transparente : chaque nouvelle couche fonce un peu la couleur. Super pour les ombres et les dégradés.</li>
+          <li><b>🌈 Arc-en-ciel</b> — la couleur change toute seule pendant que tu dessines.</li>
+          <li><b>🪣 Remplir</b> — remplit d'un coup une zone fermée par tes traits. Il travaille toujours sur la couche Couleur.</li>
+          <li><b>🧽 Gomme</b> — efface seulement l'étape où tu es (en Croquis, elle n'efface que le croquis).</li>
+        </ul>
+        <p>Les ronds sous les outils règlent la <b>taille</b> du trait. La couleur se choisit en bas ; le dernier rond multicolore permet de choisir n'importe quelle teinte.</p>
 
-  // ---------- Setup ----------
-  const $ = s => document.querySelector(s);
-  const paint = $('#paint'), lines = $('#lines'), stage = $('#stage');
-  const pctx = paint.getContext('2d', { willReadFrequently: false });
-  const lctx = lines.getContext('2d');
+        <h3>Les gestes</h3>
+        <ul>
+          <li><b>Apple Pencil</b> : il dessine. Dès qu'il a touché l'écran, ta main peut se poser sans faire de traits.</li>
+          <li><b>Deux doigts</b> : écarte-les pour <b>zoomer</b>, fais-les glisser pour <b>déplacer</b> le dessin. Le bouton <b>⤢ Recadrer</b> remet tout comme au début.</li>
+          <li>Sans Pencil, tu peux dessiner avec un doigt.</li>
+        </ul>
 
-  // Canvas is a square big enough for both orientations, so rotating the iPad never loses the drawing.
-  const SW = Math.max(screen.width, screen.height, innerWidth, innerHeight);
-  const SMIN = Math.min(screen.width, screen.height, Math.max(innerWidth, innerHeight));
-  const S = Math.ceil(SW);
-  const DPR = Math.min(window.devicePixelRatio || 1, 2, 2600 / S);
-  for (const cv of [paint, lines]) {
-    cv.width = Math.round(S * DPR); cv.height = Math.round(S * DPR);
-    cv.style.width = S + 'px'; cv.style.height = S + 'px';
-  }
-  pctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  pctx.lineCap = 'round'; pctx.lineJoin = 'round';
-  const ART = Math.max(260, Math.min(SMIN - 200, 900)); // size of coloring pages in CSS px
+        <h3>Les modèles</h3>
+        <p>Dans <b>📚 Modèles</b>, chaque dessin propose deux choix :</p>
+        <ul>
+          <li><b>🎨 Colorier</b> — le dessin est déjà tracé à l'encre : remplis-le au pot de peinture, ou colorie à la main.</li>
+          <li><b>✏️ Leçon</b> — un modèle en bleu t'indique quoi dessiner, étape par étape. Tu le dessines toi-même en croquis, tu l'encres, puis tu le colories. Le panneau en bas à gauche t'explique chaque étape ; tu peux le réduire avec ▾.</li>
+        </ul>
+        <p>Tu peux aussi partir d'une <b>page blanche</b> ou d'une <b>photo</b> (pour la colorier ou dessiner par-dessus).</p>
+        <div class="tip">💡 Ton dessin est enregistré automatiquement sur cet iPad. Pour le garder dans tes Photos, utilise <b>💾 Enregistrer</b>.</div>
+      </section>
 
-  const state = {
-    tool: 'pencil', color: '#e63946', size: 8, page: 'blank',
-    penSeen: false, rainbowHue: 0,
-  };
+      <section data-tab="shapes">
+        <h3>Tout se dessine avec 4 formes</h3>
+        <p>Le secret numéro 1 : <b>regarde un objet et cherche les formes simples cachées dedans</b>. Un chat, c'est un cercle (la tête), deux triangles (les oreilles) et un ovale (le corps). Une maison : un rectangle et un triangle. Une voiture : un rectangle et deux cercles.</p>
+        <figure>
+          <svg viewBox="0 0 560 155" width="560">
+            <g fill="none" stroke="#1e7bf0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="60" cy="75" r="45"/><ellipse cx="180" cy="75" rx="55" ry="35"/>
+              <rect x="270" y="35" width="90" height="80" rx="2"/><path d="M420 115 L465 30 L510 115 Z"/>
+            </g>
+            <g font-size="15" text-anchor="middle" fill="#3a3330">
+              <text x="60" y="148">cercle</text><text x="180" y="148">ovale</text><text x="315" y="148">rectangle</text><text x="465" y="148">triangle</text>
+            </g>
+          </svg>
+          <figcaption>Les quatre formes de base.</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 470 200" width="470">
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <g stroke="#7fb3ff" stroke-width="2.5" stroke-dasharray="6 6">
+                <circle cx="90" cy="80" r="45"/><path d="M55 52 L50 10 L85 36 M125 52 L130 10 L95 36"/><ellipse cx="90" cy="155" rx="40" ry="32"/>
+              </g>
+              <path d="M165 105 L210 105 M198 94 L212 105 L198 116" stroke="#3a3330" stroke-width="3"/>
+              <g stroke="#3a3330" stroke-width="3">
+                <circle cx="320" cy="80" r="45"/><path d="M285 52 L280 10 L315 36 M355 52 L360 10 L325 36"/>
+                <path d="M282 120 Q270 185 320 188 Q370 185 358 120"/>
+                <ellipse cx="305" cy="75" rx="6" ry="9"/><ellipse cx="335" cy="75" rx="6" ry="9"/><path d="M316 92 L324 92 L320 97 Z"/>
+                <path d="M360 170 Q420 160 400 110"/>
+              </g>
+            </g>
+          </svg>
+          <figcaption>Cercle + triangles + ovale → un chat. On commence toujours par les grandes formes.</figcaption>
+        </figure>
 
-  // ---------- Palette ----------
-  const COLORS = ['#1d1d1f', '#ffffff', '#8e8e93', '#e63946', '#ff7b9c', '#ff9f1c', '#ffd23f', '#a7c957',
-                  '#2a9d8f', '#3a86ff', '#7ad3f7', '#8338ec', '#c77dff', '#8d5524', '#f1c27d', '#ffdbac'];
-  const bottom = $('#bottom');
-  COLORS.forEach(col => {
-    const b = document.createElement('div');
-    b.className = 'swatch'; b.style.background = col; b.dataset.color = col;
-    b.addEventListener('pointerdown', () => setColor(col));
-    bottom.appendChild(b);
-  });
-  const custom = document.createElement('label');
-  custom.className = 'swatch'; custom.id = 'custom';
-  custom.innerHTML = '<input type="color" value="#ff6600">';
-  bottom.appendChild(custom);
-  custom.querySelector('input').addEventListener('input', e => setColor(e.target.value, true));
+        <h3>Du plus grand au plus petit</h3>
+        <p>Commence <b>toujours</b> par les grandes formes, puis les moyennes, et garde les petits détails (yeux, moustaches, motifs) pour la fin. Si tu commences par un œil très détaillé, tu risques de découvrir que la tête est trop petite pour lui !</p>
 
-  function setColor(col, isCustom) {
-    state.color = col;
-    document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', isCustom ? s === custom : s.dataset.color === col));
-    if (state.tool === 'eraser' || state.tool === 'rainbow') setTool('pencil');
-    updateDot();
-  }
+        <h3>Les lignes de construction</h3>
+        <p>Ce sont des traits très légers qui servent de repères, et qu'on cache à la fin :</p>
+        <ul>
+          <li><b>L'axe de symétrie</b> : une ligne verticale au milieu d'un papillon, d'un visage, d'un vase… Ce qui est d'un côté se répète de l'autre.</li>
+          <li><b>La croix du visage</b> : une ligne verticale et une horizontale sur la tête indiquent où regarde le personnage. Si la croix est décalée vers la droite, il regarde à droite !</li>
+          <li><b>La ligne de sol</b> : pour que tes objets soient posés quelque part et ne flottent pas.</li>
+        </ul>
 
-  // ---------- Tools ----------
-  document.querySelectorAll('#tools .tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
-  function setTool(t) {
-    state.tool = t;
-    document.querySelectorAll('#tools .tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
-    updateDot();
-  }
-  const size = $('#size');
-  size.addEventListener('input', () => { state.size = +size.value; updateDot(); });
-  function updateDot() {
-    const d = $('#sizeDot span');
-    const px = Math.max(3, Math.min(40, state.size * (state.tool === 'eraser' ? 2 : 1)));
-    d.style.width = d.style.height = px + 'px';
-    d.style.background = state.tool === 'eraser' ? '#fff' : state.tool === 'rainbow'
-      ? 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' : state.color;
-    d.style.boxShadow = state.tool === 'eraser' || state.color.toLowerCase() === '#ffffff' ? '0 0 0 1px #999' : 'none';
-  }
+        <h3>S'entraîner aux formes</h3>
+        <ul>
+          <li>Remplis une page de cercles de toutes tailles, d'un seul geste chacun. Ils seront ratés au début, puis de plus en plus ronds.</li>
+          <li>Trace des traits droits entre deux points : pose deux petits points, puis relie-les d'un geste rapide, en regardant le point d'arrivée plutôt que ton crayon.</li>
+          <li>Dessine des ovales penchés, des cubes, des cylindres (un rectangle avec un ovale en haut et un arc en bas).</li>
+        </ul>
+        <div class="tip">💡 Bouge tout le bras (depuis le coude ou l'épaule) pour les grands traits, et seulement le poignet pour les petits. Les traits seront plus fluides.</div>
+      </section>
 
-  // ---------- Drawing ----------
-  let cur = null; // current stroke
+      <section data-tab="sketch">
+        <h3>Le croquis : chercher, pas réussir</h3>
+        <p>Le croquis est un brouillon. Son but n'est pas d'être joli, mais de trouver les bonnes formes au bon endroit. Les traits ratés font partie du travail !</p>
 
-  function toCanvas(e) {
-    const r = paint.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  }
-  function widthFor(e) {
-    let p = e.pointerType === 'pen' ? (e.pressure || .5) : .5;
-    p = Math.max(.08, p);
-    const base = state.size;
-    if (state.tool === 'pencil') return base * (0.25 + p * 1.5);
-    if (state.tool === 'rainbow') return base * (0.5 + p);
-    if (state.tool === 'eraser') return base * 2;
-    return base; // marker: constant width
-  }
-  function strokeColor(dist) {
-    if (state.tool === 'eraser') return eraserPattern || '#ffffff';
-    if (state.tool === 'rainbow') { state.rainbowHue = (state.rainbowHue + dist * .6) % 360; return `hsl(${state.rainbowHue},90%,55%)`; }
-    return state.color;
-  }
+        <h4>1. Des traits légers</h4>
+        <p>Choisis le <b>✏️ Graphite</b> gris, une petite taille, et appuie doucement. Fais plusieurs traits légers pour « chercher » une courbe, puis garde celui qui te plaît : c'est normal d'en avoir plusieurs les uns à côté des autres.</p>
 
-  function start(e) {
-    if (e.pointerType === 'pen') state.penSeen = true;
-    // Palm rejection: once the Apple Pencil has been used, fingers no longer draw.
-    if (state.penSeen && e.pointerType === 'touch') return;
-    if (cur || (e.button && e.button !== 0)) return;
-    e.preventDefault();
-    const p = toCanvas(e);
-    if (state.tool === 'fill') { floodFill(p.x, p.y); snapshot(); return; }
-    try { paint.setPointerCapture(e.pointerId); } catch {}
-    const w = widthFor(e);
-    cur = { id: e.pointerId, last: { ...p, w }, mid: { ...p, w } };
-    pctx.fillStyle = strokeColor(0);
-    pctx.beginPath(); pctx.arc(p.x, p.y, w / 2, 0, Math.PI * 2); pctx.fill();
-  }
-  function move(e) {
-    if (!cur || e.pointerId !== cur.id) return;
-    e.preventDefault();
-    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    for (const ev of (evs.length ? evs : [e])) {
-      const p = toCanvas(ev); p.w = widthFor(ev);
-      const L = cur.last;
-      const dist = Math.hypot(p.x - L.x, p.y - L.y);
-      if (dist < 0.5) continue;
-      // smooth: draw a curve from the previous midpoint to the new midpoint, through the last point
-      p.w = L.w * 0.6 + p.w * 0.4;
-      const mid = { x: (L.x + p.x) / 2, y: (L.y + p.y) / 2, w: (L.w + p.w) / 2 };
-      pctx.strokeStyle = strokeColor(dist);
-      pctx.lineWidth = (cur.mid.w + mid.w) / 2;
-      pctx.beginPath();
-      pctx.moveTo(cur.mid.x, cur.mid.y);
-      pctx.quadraticCurveTo(L.x, L.y, mid.x, mid.y);
-      pctx.stroke();
-      cur.mid = mid; cur.last = p;
-    }
-  }
-  function end(e) {
-    if (!cur || e.pointerId !== cur.id) return;
-    const L = cur.last;
-    pctx.lineWidth = L.w;
-    pctx.beginPath(); pctx.moveTo(cur.mid.x, cur.mid.y); pctx.lineTo(L.x, L.y); pctx.stroke();
-    cur = null;
-    snapshot();
-  }
-  paint.addEventListener('pointerdown', start);
-  paint.addEventListener('pointermove', move);
-  paint.addEventListener('pointerup', end);
-  paint.addEventListener('pointercancel', end);
-  // Block Safari's scrolling, zoom, magnifier and text selection gestures
-  for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'dblclick'])
-    stage.addEventListener(t, e => e.preventDefault(), { passive: false });
-  document.addEventListener('gesturestart', e => e.preventDefault());
+        <h4>2. Les proportions</h4>
+        <p>Les proportions, c'est la taille des parties les unes par rapport aux autres. Pose-toi des questions :</p>
+        <ul>
+          <li>« La tête rentre combien de fois dans le corps ? »</li>
+          <li>« L'œil est-il plus haut ou plus bas que l'oreille ? »</li>
+          <li>« Cette partie est-elle plus large ou plus haute ? »</li>
+        </ul>
+        <p>Compare toujours les choses entre elles plutôt que de les dessiner une par une.</p>
 
-  // ---------- Flood fill (paint bucket) ----------
-  function hexToRGB(hex) {
-    const n = parseInt(hex.slice(1), 16);
-    return [n >> 16 & 255, n >> 8 & 255, n & 255];
-  }
-  function floodFill(cx, cy) {
-    const W = paint.width, H = paint.height;
-    const x0 = Math.floor(cx * DPR), y0 = Math.floor(cy * DPR);
-    if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
-    const img = pctx.getImageData(0, 0, W, H), d = img.data;
-    const ld = lctx.getImageData(0, 0, W, H).data;
-    const start = y0 * W + x0;
-    if (ld[start * 4 + 3] > 90) return; // tapped on a line
-    const [r0, g0, b0] = [d[start * 4], d[start * 4 + 1], d[start * 4 + 2]];
-    const [fr, fg, fb] = hexToRGB(state.color);
-    if (Math.abs(fr - r0) + Math.abs(fg - g0) + Math.abs(fb - b0) < 6) return;
-    const TOL = 90;
-    const mark = new Uint8Array(W * H);
-    const ok = i => !mark[i] && ld[i * 4 + 3] <= 90 &&
-      Math.abs(d[i * 4] - r0) + Math.abs(d[i * 4 + 1] - g0) + Math.abs(d[i * 4 + 2] - b0) <= TOL;
-    const stack = new Int32Array(W * H);
-    let sp = 0; stack[sp++] = start; mark[start] = 1;
-    while (sp) {
-      const i = stack[--sp];
-      const x = i % W;
-      if (x > 0 && ok(i - 1)) { mark[i - 1] = 1; stack[sp++] = i - 1; }
-      if (x < W - 1 && ok(i + 1)) { mark[i + 1] = 1; stack[sp++] = i + 1; }
-      if (i >= W && ok(i - W)) { mark[i - W] = 1; stack[sp++] = i - W; }
-      if (i < W * H - W && ok(i + W)) { mark[i + W] = 1; stack[sp++] = i + W; }
-    }
-    // grow a little under the outlines / soft edges so no white halo remains
-    const grow = Math.ceil(DPR * 1.5);
-    for (let k = 0; k < grow; k++) {
-      const add = [];
-      for (let i = W; i < W * H - W; i++) {
-        if (mark[i]) continue;
-        if (mark[i - 1] === 1 || mark[i + 1] === 1 || mark[i - W] === 1 || mark[i + W] === 1) add.push(i);
-      }
-      for (const i of add) mark[i] = 2;
-      for (const i of add) mark[i] = 1;
-    }
-    for (let i = 0; i < W * H; i++) if (mark[i]) {
-      d[i * 4] = fr; d[i * 4 + 1] = fg; d[i * 4 + 2] = fb; d[i * 4 + 3] = 255;
-    }
-    pctx.putImageData(img, 0, 0);
-  }
+        <h4>3. Le visage</h4>
+        <ul>
+          <li>Les <b>yeux</b> sont au milieu de la hauteur de la tête, pas en haut ! Le haut de la tête cache le crâne, qui est grand.</li>
+          <li>Entre les deux yeux, il y a la largeur d'un œil.</li>
+          <li>Le bas du <b>nez</b> est à mi-chemin entre les yeux et le menton.</li>
+          <li>La <b>bouche</b> est un peu plus près du nez que du menton.</li>
+          <li>Les <b>oreilles</b> vont de la ligne des yeux à celle du nez.</li>
+        </ul>
+        <p>La leçon « Visage » dans les modèles te guide pas à pas.</p>
 
-  // ---------- Coloring page lines ----------
-  function drawPage(ctx, id, size, ox, oy) {
-    const page = PAGES.find(p => p.id === id) || PAGES[0];
-    ctx.save();
-    ctx.translate(ox, oy); ctx.scale(size / 100, size / 100);
-    ctx.strokeStyle = '#222'; ctx.lineWidth = 0.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    page.draw(ctx);
-    ctx.restore();
-  }
-  function renderLines() {
-    lctx.setTransform(1, 0, 0, 1, 0, 0);
-    lctx.clearRect(0, 0, lines.width, lines.height);
-    lctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    drawPage(lctx, state.page, ART, (S - ART) / 2, (S - ART) / 2);
-  }
+        <h4>4. Observer pour de vrai</h4>
+        <ul>
+          <li>Dessine ce que tu <b>vois</b>, pas ce que tu <b>crois savoir</b>. Une table vue de côté n'est pas un rectangle !</li>
+          <li>Regarde aussi les <b>espaces vides</b> (entre le bras et le corps, entre les pieds d'une chaise) : leur forme aide beaucoup à dessiner juste.</li>
+          <li>Regarde ton modèle plus souvent que ton écran.</li>
+        </ul>
 
-  // ---------- Photo: shown as-is, to colour on top ----------
-  let photoBg = null, eraserPattern = null;
-  // "base" = what lies under the drawing (white, plus the photo). The eraser and "Effacer" bring it back.
-  const base = document.createElement('canvas');
-  base.width = paint.width; base.height = paint.height;
-  const bctx = base.getContext('2d');
-  function buildBase() {
-    bctx.setTransform(1, 0, 0, 1, 0, 0);
-    bctx.fillStyle = '#fff'; bctx.fillRect(0, 0, base.width, base.height);
-    if (state.page === 'photo' && photoBg) {
-      const box = Math.max(260, SMIN - 170); // fits on screen in portrait and landscape
-      const k = box / Math.max(photoBg.width, photoBg.height);
-      const w = photoBg.width * k, h = photoBg.height * k;
-      bctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      bctx.imageSmoothingEnabled = true; bctx.imageSmoothingQuality = 'high';
-      bctx.drawImage(photoBg, (S - w) / 2, (S - h) / 2, w, h);
-    }
-    try {
-      eraserPattern = pctx.createPattern(base, 'no-repeat');
-      eraserPattern.setTransform(new DOMMatrix([1 / DPR, 0, 0, 1 / DPR, 0, 0]));
-    } catch { eraserPattern = null; }
-  }
+        <h4>5. Un peu de perspective</h4>
+        <ul>
+          <li>Trace une <b>ligne d'horizon</b> : là où le ciel touche le sol, à hauteur de tes yeux.</li>
+          <li>Ce qui est <b>loin</b> est plus <b>petit</b> et plus <b>proche de l'horizon</b>. Ce qui est près est grand et en bas de l'image.</li>
+          <li>Les bords d'une route ou d'une rue se rapprochent jusqu'à se rejoindre en un point sur l'horizon : le <b>point de fuite</b>.</li>
+          <li>Un objet placé devant en cache un autre : c'est le moyen le plus simple de montrer la profondeur.</li>
+        </ul>
+        <figure>
+          <svg viewBox="0 0 400 175" width="400">
+            <g fill="none" stroke-linecap="round">
+              <path d="M0 70 L400 70" stroke="#7fb3ff" stroke-width="2" stroke-dasharray="6 6"/>
+              <circle cx="200" cy="70" r="4" fill="#1e7bf0" stroke="none"/>
+              <path d="M40 175 L200 70 L360 175" stroke="#3a3330" stroke-width="3"/>
+              <path d="M200 165 L200 145 M200 125 L200 112 M200 98 L200 91" stroke="#3a3330" stroke-width="3"/>
+              <path d="M80 150 L80 100" stroke="#3a3330" stroke-width="5"/><circle cx="80" cy="88" r="18" stroke="#3a3330" stroke-width="3"/>
+              <path d="M300 84 L300 76" stroke="#3a3330" stroke-width="2"/><circle cx="300" cy="72" r="5" stroke="#3a3330" stroke-width="2"/>
+            </g>
+            <text x="210" y="60" font-size="13" fill="#1e7bf0">point de fuite</text>
+            <text x="6" y="62" font-size="13" fill="#1e7bf0">horizon</text>
+          </svg>
+          <figcaption>La route se rétrécit vers le point de fuite ; l'arbre lointain est petit et proche de l'horizon.</figcaption>
+        </figure>
 
-  const photoInput = document.createElement('input');
-  photoInput.type = 'file'; photoInput.accept = 'image/*'; photoInput.style.display = 'none';
-  document.body.appendChild(photoInput);
-  function pickPhoto() { photoInput.value = ''; photoInput.click(); }
-  photoInput.addEventListener('change', () => {
-    const f = photoInput.files && photoInput.files[0]; if (!f) return;
-    const img = new Image();
-    img.onload = () => {
-      photoBg = img;
-      newPage('photo');
-      dbSet('photoBg', f);
-    };
-    img.onerror = () => { $('#modalMsg').textContent = 'Impossible de lire cette image 😕 Essaie une autre photo.'; };
-    img.src = URL.createObjectURL(f);
-  });
-  function clearPaint() {
-    buildBase();
-    pctx.save(); pctx.setTransform(1, 0, 0, 1, 0, 0);
-    pctx.drawImage(base, 0, 0);
-    pctx.restore();
-  }
+        <h4>6. Ne gomme pas trop vite</h4>
+        <p>Laisse tes traits « ratés » le temps de trouver le bon : ils te montrent où ne pas aller. De toute façon, on cachera tout le croquis après l'encrage.</p>
+        <div class="tip">💡 Zoome avec deux doigts pour les détails, puis appuie sur ⤢ Recadrer pour regarder ton dessin en entier : on voit beaucoup mieux les erreurs avec du recul.</div>
+      </section>
 
-  // ---------- History (undo / redo) + autosave ----------
-  let history = [], idx = -1;
-  function snapshot() {
-    const p = new Promise(res => paint.toBlob(res, 'image/png'));
-    history = history.slice(0, idx + 1);
-    history.push(p);
-    if (history.length > 40) history.shift();
-    idx = history.length - 1;
-    updateHistoryButtons();
-    p.then(blob => blob && dbSet('current', { page: state.page, blob, w: paint.width }));
-  }
-  async function restoreFrom(p) {
-    const blob = await p; if (!blob) return;
-    const bmp = await createImageBitmap(blob);
-    pctx.save(); pctx.setTransform(1, 0, 0, 1, 0, 0);
-    pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, paint.width, paint.height);
-    pctx.drawImage(bmp, 0, 0);
-    pctx.restore();
-    dbSet('current', { page: state.page, blob, w: paint.width });
-  }
-  function updateHistoryButtons() {
-    $('#undo').disabled = idx <= 0;
-    $('#redo').disabled = idx >= history.length - 1;
-  }
-  $('#undo').addEventListener('click', () => { if (idx > 0) { idx--; restoreFrom(history[idx]); updateHistoryButtons(); } });
-  $('#redo').addEventListener('click', () => { if (idx < history.length - 1) { idx++; restoreFrom(history[idx]); updateHistoryButtons(); } });
-  $('#clear').addEventListener('click', () => $('#askClear').classList.add('show'));
-  $('#clearNo').addEventListener('click', () => $('#askClear').classList.remove('show'));
-  $('#clearYes').addEventListener('click', () => { clearPaint(); snapshot(); $('#askClear').classList.remove('show'); });
+      <section data-tab="ink">
+        <h3>L'encrage : choisir ses traits</h3>
+        <p>Passe en <b>✒️ Encre</b>. Ton croquis reste visible en gris en dessous : tu vas repasser dessus, mais <b>seulement sur les traits que tu veux garder</b>. C'est le moment de faire des choix.</p>
 
-  // tiny IndexedDB helper for autosave
-  const dbP = new Promise(res => {
-    try {
-      const r = indexedDB.open('dessin', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('s');
-      r.onsuccess = () => res(r.result); r.onerror = () => res(null);
-    } catch { res(null); }
-  });
-  async function dbSet(k, v) {
-    const db = await dbP; if (!db) return;
-    try { db.transaction('s', 'readwrite').objectStore('s').put(v, k); } catch {}
-  }
-  async function dbGet(k) {
-    const db = await dbP; if (!db) return null;
-    return new Promise(res => {
-      try { const r = db.transaction('s').objectStore('s').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
-      catch { res(null); }
-    });
-  }
+        <h4>Des traits sûrs</h4>
+        <ul>
+          <li>Fais des traits <b>longs et d'un seul geste</b>, plutôt que plein de petits traits hésitants.</li>
+          <li>Va un peu plus vite que tu n'oses : un trait rapide est plus fluide qu'un trait lent qui tremble.</li>
+          <li>Raté ? Pas de souci : <b>↩️ Annuler</b> et recommence. Les dessinateurs refont souvent un trait trois ou quatre fois.</li>
+          <li>Tourne l'iPad dans le sens qui t'arrange : certaines courbes sont plus faciles dans un sens que dans l'autre.</li>
+        </ul>
 
-  // ---------- Page picker ----------
-  const modal = $('#modal'), pagesEl = $('#pages');
-  PAGES.forEach(pg => {
-    const card = document.createElement('div');
-    card.className = 'page';
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 300;
-    const c = cv.getContext('2d');
-    c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 300);
-    drawPage(c, pg.id, 280, 10, 10);
-    if (pg.id === 'blank') { c.font = '120px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('✨', 150, 155); }
-    card.append(cv, pg.name);
-    card.addEventListener('click', () => newPage(pg.id));
-    pagesEl.appendChild(card);
-  });
-  {
-    const card = document.createElement('div');
-    card.className = 'page';
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 300;
-    const c = cv.getContext('2d');
-    c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 300);
-    c.font = '120px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('📷', 150, 155);
-    card.append(cv, 'Ma photo');
-    card.addEventListener('click', pickPhoto);
-    pagesEl.insertBefore(card, pagesEl.children[1]);
-  }
-  function newPage(id) {
-    state.page = id;
-    clearPaint(); renderLines();
-    history = []; idx = -1; snapshot();
-    if (id === 'blank' || id === 'photo') { if (state.tool === 'fill') setTool('pencil'); }
-    else if (state.tool !== 'fill') setTool('fill');
-    modal.classList.remove('show');
-  }
-  $('#pagesBtn').addEventListener('click', () => modal.classList.add('show'));
-  $('#closeModal').addEventListener('click', () => modal.classList.remove('show'));
-  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
+        <h4>Jouer avec l'épaisseur</h4>
+        <p>Avec le <b>🖊️ Stylo</b>, plus tu appuies, plus le trait est épais. Profites-en :</p>
+        <ul>
+          <li><b>Contour extérieur plus épais</b>, détails intérieurs plus fins : le dessin « sort » de la page.</li>
+          <li>Trait plus épais du côté de l'ombre (en bas, ou à l'opposé de la lumière).</li>
+          <li>Commence et termine tes traits en appuyant doucement : ils seront élégants, effilés aux bouts.</li>
+        </ul>
 
-  // ---------- Save / share ----------
-  $('#save').addEventListener('click', async () => {
-    // export only what is visible on screen
-    const pr = paint.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-    const x = Math.max(0, sr.left - pr.left), y = Math.max(0, sr.top - pr.top);
-    const w = Math.min(pr.width, sr.right - pr.left) - x, h = Math.min(pr.height, sr.bottom - pr.top) - y;
-    const out = document.createElement('canvas');
-    out.width = Math.round(w * DPR); out.height = Math.round(h * DPR);
-    const o = out.getContext('2d');
-    for (const cv of [paint, lines]) o.drawImage(cv, x * DPR, y * DPR, w * DPR, h * DPR, 0, 0, out.width, out.height);
-    const blob = await new Promise(r => out.toBlob(r, 'image/png'));
-    const name = `dessin-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
-    const file = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Mon dessin' }); return; }
-      catch (err) { if (err && err.name === 'AbortError') return; }
-    }
-    // Fallback: show the picture so it can be long-pressed and saved to Photos
-    const img = $('#saveImg');
-    if (img.src) URL.revokeObjectURL(img.src);
-    img.src = URL.createObjectURL(blob);
-    $('#saveDlg').classList.add('show');
-  });
-  $('#saveClose').addEventListener('click', () => $('#saveDlg').classList.remove('show'));
+        <h4>Fermer les formes</h4>
+        <p>Pour que le <b>🪣 pot de peinture</b> fonctionne, les zones doivent être <b>fermées</b> : si un contour a un petit trou, la couleur « fuit » et remplit tout autour. Zoome pour vérifier que les traits se rejoignent bien.</p>
 
-  // ---------- Start ----------
-  setColor(state.color);
-  updateDot();
-  (async () => {
-    const saved = await dbGet('current');
-    if (saved && saved.blob && saved.w === paint.width) {
-      state.page = saved.page || 'blank';
-      if (state.page === 'photo') {
-        const pb = await dbGet('photoBg');
-        try { photoBg = pb ? await createImageBitmap(pb) : null; } catch { photoBg = null; }
-      }
-      clearPaint(); renderLines();
-      const p = Promise.resolve(saved.blob);
-      await restoreFrom(p);
-      history = [p]; idx = 0; updateHistoryButtons();
-      if (state.page !== 'blank' && state.page !== 'photo') setTool('fill');
-    } else {
-      newPage('blank');
-      modal.classList.add('show');
-    }
-  })();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-})();
-</script>
+        <h4>Vérifier</h4>
+        <p>Appuie sur <b>👁 Croquis</b> pour cacher le brouillon : tu vois ton encrage seul. Il manque un trait ? Réaffiche le croquis et complète.</p>
+        <div class="warn">⚠️ Ne gomme pas ton croquis avant d'avoir fini l'encre : cache-le simplement avec 👁. Tu pourras le supprimer plus tard avec 🗑️ Effacer → Le croquis.</div>
+      </section>
+
+      <section data-tab="color">
+        <h3>La couleur, couche par couche</h3>
+        <p>Passe en <b>🎨 Couleur</b>. La couleur se met <b>sous</b> l'encre : tu peux déborder un peu, les traits restent nets par-dessus.</p>
+
+        <h4>1. Les aplats</h4>
+        <p>Commence par remplir les grandes zones d'une couleur unie, au <b>🪣 pot de peinture</b> ou au <b>🖍️ feutre</b> large. Ne t'occupe pas encore des ombres.</p>
+
+        <h4>2. Choisir ses couleurs</h4>
+        <ul>
+          <li><b>Peu de couleurs</b> = plus joli. Choisis 3 à 5 couleurs principales pour tout le dessin.</li>
+          <li><b>Couleurs voisines</b> (jaune, orange, rouge… ou bleu, vert, violet) : un résultat doux et harmonieux.</li>
+          <li><b>Couleurs opposées</b> (bleu et orange, rouge et vert, jaune et violet) : beaucoup de contraste, ça attire l'œil ! Garde-les pour ce que tu veux mettre en valeur.</li>
+          <li><b>Couleurs chaudes</b> (rouge, orange, jaune) : elles semblent avancer et donnent une ambiance joyeuse. <b>Couleurs froides</b> (bleu, vert, violet) : elles reculent et donnent du calme, ou la nuit.</li>
+        </ul>
+
+        <h4>3. La lumière et les ombres</h4>
+        <p>Choisis d'où vient la lumière (par exemple un soleil en haut à gauche) et garde la même idée sur tout le dessin.</p>
+        <figure>
+          <svg viewBox="0 0 300 175" width="300">
+            <defs><radialGradient id="sph" cx="35%" cy="32%" r="70%"><stop offset="0" stop-color="#ffd6c9"/><stop offset=".35" stop-color="#ff7b5c"/><stop offset="1" stop-color="#9b2226"/></radialGradient></defs>
+            <ellipse cx="175" cy="150" rx="65" ry="12" fill="#cfc6bb"/>
+            <circle cx="150" cy="92" r="55" fill="url(#sph)" stroke="#3a3330" stroke-width="3"/>
+            <circle cx="128" cy="70" r="8" fill="#fff"/>
+            <circle cx="35" cy="28" r="16" fill="#ffd23f"/>
+            <path d="M56 40 L95 60" stroke="#ffb703" stroke-width="3" stroke-dasharray="5 5"/>
+          </svg>
+          <figcaption>Lumière en haut à gauche : reflet blanc du côté de la lumière, ombre de l'autre côté, ombre portée au sol.</figcaption>
+        </figure>
+        <ul>
+          <li>Le côté <b>opposé à la lumière</b> est plus foncé : c'est l'<b>ombre propre</b>.</li>
+          <li>L'objet projette une <b>ombre portée</b> sur le sol, elle aussi du côté opposé à la lumière.</li>
+          <li><b>Pas de noir pour les ombres !</b> Prends une version plus foncée de la couleur, ou un peu plus froide : sur du jaune, une ombre orangée ; sur du rouge, un rouge foncé ou violacé.</li>
+          <li>Avec l'<b>🖌️ Aquarelle</b>, repasse plusieurs fois : chaque couche fonce un peu. Parfait pour les dégradés en douceur.</li>
+        </ul>
+
+        <h4>4. Les lumières</h4>
+        <ul>
+          <li>Un petit <b>reflet blanc</b> dans les yeux leur donne vie immédiatement.</li>
+          <li>Un reflet clair sur les objets ronds ou brillants (une pomme, une bulle, une voiture), du côté de la lumière.</li>
+        </ul>
+
+        <h4>5. Le fond</h4>
+        <p>Un fond simple met ton sujet en valeur. Si ton sujet est clair, essaie un fond plus foncé, et l'inverse. Un dégradé à l'aquarelle suffit souvent.</p>
+        <div class="tip">💡 Si le pot remplit tout l'écran, c'est qu'un contour n'est pas fermé : ↩️ Annuler, repasse en ✒️ Encre et ferme le trou.</div>
+      </section>
+
+      <section data-tab="ex">
+        <h3>Exercices pour progresser</h3>
+        <p>Un peu chaque jour vaut mieux que beaucoup une fois par mois. Prends une page blanche (📚 Modèles → Page blanche) et essaie :</p>
+        <ol class="ex">
+          <li><b>La page de cercles</b> — remplis l'écran de cercles, petits et grands, chacun d'un seul geste. Puis la même chose avec des ovales.</li>
+          <li><b>Les traits entre deux points</b> — pose deux points, relie-les d'un trait rapide. Vingt fois, dans tous les sens.</li>
+          <li><b>Les hachures</b> — des petits traits parallèles, serrés pour faire foncé, espacés pour faire clair. Fais un dégradé du clair au foncé.</li>
+          <li><b>Les formes cachées</b> — prends un objet autour de toi (une tasse, une lampe) et dessine-le uniquement avec des formes simples.</li>
+          <li><b>Le croquis en 1 minute</b> — choisis un objet, mets un minuteur sur 1 minute et dessine-le. Puis recommence en 5 minutes. Dessiner vite apprend à voir l'essentiel !</li>
+          <li><b>Le contour à l'aveugle</b> — dessine ta main en la regardant elle, sans regarder l'écran. Le résultat est drôle, mais ton œil apprend énormément.</li>
+          <li><b>Refaire une leçon sans modèle</b> — après une leçon, recommence le même dessin sur une page blanche, de mémoire.</li>
+          <li><b>Trois matières</b> — dessine trois cercles et colorie-les comme une balle en caoutchouc, une bille en verre et une boule de laine.</li>
+          <li><b>La palette limitée</b> — colorie un modèle avec seulement 3 couleurs (plus le blanc). C'est souvent plus beau.</li>
+          <li><b>L'ombre et la lumière</b> — colorie le mandala avec une lumière en haut à gauche, en fonçant chaque forme du côté opposé.</li>
+          <li><b>D'après photo</b> — importe une photo, passe en ✏️ Croquis et repasse sur les grandes formes. Puis efface les couleurs (🗑️ → Les couleurs) : la photo disparaît, ton croquis reste !</li>
+          <li><b>Invente ton personnage</b> — un cercle, un ovale, et ajoute ce que tu veux : oreilles de lapin, ailes, chapeau… Donne-lui un nom !</li>
+        </ol>
+      </section>
+
+      <section data-tab="faq">
+        <h3>Astuces et questions</h3>
+        <h4>Le pot de peinture remplit tout</h4>
+        <p>Une zone n'est pas fermée. ↩️ Annuler, zoome à deux doigts, repasse en ✒️ Encre et rejoins les traits. Tant qu'il est affiché, le croquis sert aussi de bordure au pot.</p>
+        <h4>Ma gomme n'efface rien</h4>
+        <p>Elle efface seulement l'étape où tu es. Pour gommer l'encre, passe en ✒️ Encre ; pour gommer la couleur, passe en 🎨 Couleur.</p>
+        <h4>Ma main fait des traits</h4>
+        <p>Touche une fois l'écran avec l'Apple Pencil : à partir de là, les doigts ne dessinent plus (ils servent à zoomer).</p>
+        <h4>Je me suis perdu en zoomant</h4>
+        <p>Appuie sur <b>⤢ Recadrer</b>, en haut à droite du dessin.</p>
+        <h4>Où est passé mon dessin ?</h4>
+        <p>Le dessin en cours est enregistré tout seul sur cet iPad et revient quand tu rouvres l'appli. Mais il n'y en a qu'un : avant d'en commencer un nouveau, garde l'ancien avec 💾 Enregistrer (il va dans tes Photos).</p>
+        <h4>Recommencer seulement la couleur</h4>
+        <p>🗑️ Effacer → Les couleurs : l'encre et le croquis restent.</p>
+        <h4>Le trait est trop épais ou trop fin</h4>
+        <p>Change la taille avec les ronds sous les outils. Avec le Stylo et le Graphite, la pression du Pencil compte aussi.</p>
+        <h4>Une photo comme modèle</h4>
+        <p>📚 Modèles → Ma photo : la photo s'affiche telle quelle sur la couche Couleur. Tu peux la colorier, dessiner dessus, ou faire ton croquis par-dessus pour apprendre à dessiner d'après photo.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="models.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

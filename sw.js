@@ -1,6 +1,6 @@
 // Keeps the app working offline once it has been opened.
-const CACHE = 'dessin-v1';
-const FILES = ['./', 'index.html', 'manifest.json', 'icon.png'];
+const CACHE = 'dessin-v2';
+const FILES = ['./', 'index.html', 'models.js', 'app.js', 'manifest.json', 'icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))

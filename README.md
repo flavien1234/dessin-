@@ -1,14 +1,30 @@
 # Dessin 🎨
 
-Petite appli de dessin et de coloriage pour iPad + Apple Pencil (fonctionne aussi au doigt ou à la souris).
+Appli de dessin et de coloriage pour iPad + Apple Pencil (marche aussi au doigt ou à la souris).
 
-- ✏️ Crayon sensible à la pression du Pencil, 🖍️ feutre, 🌈 arc-en-ciel, 🧽 gomme
-- 🪣 Pot de peinture pour remplir les zones
-- 🖼️ 7 coloriages : mandala, fleur, maison, poisson, chat, papillon, fusée (+ page blanche)
-- 📷 Importer une photo telle quelle et la colorier par-dessus (la gomme fait réapparaître la photo)
-- ↩️ Annuler / refaire, 💾 enregistrer dans Photos (via le menu Partager)
-- Le dessin en cours est sauvegardé automatiquement
-- Une fois le Pencil utilisé, la paume posée sur l'écran ne dessine plus
+## Un dessin en 3 étapes (3 calques)
+- ✏️ **Croquis** : le brouillon, en traits légers
+- ✒️ **Encre** : les traits définitifs, par-dessus le croquis
+- 🎨 **Couleur** : sous l'encre, pour ne jamais abîmer les traits
+- 👁 cache ou montre le croquis
 
-Tout tient dans `index.html`, sans dépendance. Pour l'installer comme une appli :
-ouvrir la page dans Safari → bouton Partager → « Sur l'écran d'accueil ».
+## Outils
+Graphite (transparent), Stylo (sensible à la pression), Feutre, Aquarelle (transparente, par couches),
+Arc-en-ciel, Pot de peinture, Gomme (n'efface que l'étape en cours). 6 tailles, 20 couleurs + couleur libre.
+Zoom et déplacement à deux doigts, paume ignorée dès que le Pencil est utilisé, annuler / refaire,
+sauvegarde automatique, enregistrement dans Photos.
+
+## Modèles
+15 modèles (chat, hibou, poisson, papillon, tortue, fleur, arbre, champignon, maison, voiture, bateau,
+fusée, glace, visage, mandala), chacun en deux versions :
+- 🎨 **Colorier** : déjà tracé, prêt à colorier
+- ✏️ **Leçon** : un modèle bleu te guide étape par étape pour le dessiner toi-même, puis l'encrer et le colorier
+
+Plus une page blanche, et l'import d'une photo telle quelle.
+
+## Guide
+Un guide complet intégré : bien démarrer, les formes de base, le croquis (proportions, visage,
+perspective), l'encrage, la couleur (harmonies, lumière et ombres), 12 exercices, astuces.
+
+## Fichiers
+`index.html` (page + guide), `app.js` (l'appli), `models.js` (les modèles), sans aucune dépendance.
